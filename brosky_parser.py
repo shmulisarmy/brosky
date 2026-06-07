@@ -544,7 +544,7 @@ class Parser:
 
     def _error(self, message: str) -> None:
         token = self._current()
-        raise ParseError(f"{message} at line {token.line}, column {token.column}")
+        raise ParseError(f"{message} at line main.code:{token.line}:{token.column}")
 
 
 class _GenericResolver:

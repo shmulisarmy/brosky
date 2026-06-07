@@ -5,6 +5,7 @@ from colors import yellow
 from dataclasses import dataclass
 from ast_nodes import *
 from colors import blue
+from utils.decorators import log_with_out_first_arg
 
 
 
@@ -21,7 +22,7 @@ def look_up_function_var_type(function: FunctionDecl, name: str) -> Type:
     raise Exception(f"Variable {name} not found")
 
 
-
+@log_with_out_first_arg
 def get_expression_type(scope: FunctionDecl, expr: Expression) -> Type:
     match expr:
         case Identifier():
@@ -64,7 +65,8 @@ def recursively_mapped_type(type_: Type, type_map: dict[str, Type]) -> Type:
     new_type = deepcopy(type_)
     if new_type.name in type_map:
         return type_map[new_type.name]
-    new_type.generic_args = [recursively_mapped_type(arg, type_map) for arg in new_type.generic_args]
+    if new_type.subtypes is not None:
+        new_type.subtypes = [recursively_mapped_type(arg, type_map) for arg in new_type.subtypes]
     return new_type
 
 
@@ -82,8 +84,8 @@ def type_check_function(function: FunctionDecl) -> None:
                 assert function.return_type == value_type, f"Return type mismatch in function '{function.name}': expected {function.return_type} but got {value_type}"
                 type_check_expression(function, value)
             case VarDecl(type=type_, value=value):
-                var_type = get_expression_type(function, value)
                 if value is not None:
+                    var_type = get_expression_type(function, value)
                     assert type_ == var_type, f"Variable declaration type mismatch in function '{function.name}': variable '{stmt.name}' declared as {type_} but initialized with {var_type}"
                 type_check_expression(function, value)
             case WhileStmt(condition, body):
@@ -151,12 +153,11 @@ def type_check_expression(scope: FunctionDecl, expr: Expression) -> None:
             type_map = {}
             for i, type_arg in enumerate(expr.type_arguments):
                 type_map[func.type_parameters[i]] = type_arg
-            for arg in expr.arguments:
-                param = func.parameters[expr.arguments.index(arg)]
+            for i, arg in enumerate(expr.arguments):
+                param = func.parameters[i]
                 type_check_expression(scope, arg)
                 arg_type = get_expression_type(scope, arg)
-                arg_type = type_map[param.type.name]
-                assert arg_type == recursively_mapped_type(param.type, type_map), f"Generic function {expr.name} argument {expr.arguments.index(arg)} called with wrong argument type: expected {type_map[param.type.name]} but got {arg_type}"
+                assert arg_type == recursively_mapped_type(param.type, type_map), f"Generic function {expr.name} argument {i} called with wrong argument type: expected {recursively_mapped_type(param.type, type_map)} but got {arg_type}"
         # case _:
         #     raise Exception(f"Unknown expression type: {expr}")
 

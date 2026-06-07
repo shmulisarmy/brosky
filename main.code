@@ -34,7 +34,8 @@ function main() {
     }
     
     var e int = add(a, d)
-    var f int = generic_add(a, d)
+    var f int = generic_add<int>(c, d)
+    var g string = generic_add<string>("hello", "world")
 }
 
 
