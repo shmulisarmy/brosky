@@ -4,6 +4,7 @@ import unittest
 from ast_nodes import (
     Assignment,
     BinaryExpr,
+    FieldAccess,
     FieldAssignment,
     FunctionCall,
     FunctionDecl,
@@ -250,6 +251,25 @@ class ParserTest(unittest.TestCase):
                     arguments=[Identifier(name="c"), Identifier(name="d")],
                 ),
             ),
+        )
+
+    def test_parse_field_access_expression(self):
+        program = parse_program(
+            """
+            struct Person {
+                name string
+            }
+
+            function main() {
+                var person Person = Person{name: "John"}
+                var name string = person.name
+            }
+            """
+        )
+
+        self.assertEqual(
+            program["main"].body.statements[1].value,
+            FieldAccess(target=Identifier(name="person"), field="name"),
         )
 
     def test_reports_parse_error_location(self):

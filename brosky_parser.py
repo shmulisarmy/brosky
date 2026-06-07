@@ -7,6 +7,7 @@ from ast_nodes import (
     Assignment,
     BinaryExpr,
     Block,
+    FieldAccess,
     FieldAssignment,
     FunctionCall,
     FunctionDecl,
@@ -37,7 +38,7 @@ class ParseError(SyntaxError):
 
 
 _TWO_CHAR_TOKENS = {"<=", ">=", "==", "!="}
-_SINGLE_CHAR_TOKENS = set("{}(),:=+-*/<>")
+_SINGLE_CHAR_TOKENS = set("{}(),.:=+-*/<>")
 _PRECEDENCE = {
     "==": 1,
     "!=": 1,
@@ -321,6 +322,9 @@ class Parser:
     def _parse_expression(self, min_precedence: int = 0):
         self._skip_newlines()
         left = self._parse_primary()
+
+        while self._match("."):
+            left = FieldAccess(target=left, field=self._expect_identifier())
 
         while True:
             self._skip_newlines()
@@ -642,6 +646,10 @@ class _GenericResolver:
                 )
             return expr
 
+        if isinstance(expr, FieldAccess):
+            expr.target = self._resolve_expression(expr.target, function, var_types, None)
+            return expr
+
         if isinstance(expr, GenericFunctionCall):
             expr.arguments = [
                 self._resolve_expression(arg, function, var_types, None)
@@ -779,7 +787,6 @@ class _GenericResolver:
         if not isinstance(decl, StructDecl):
             return {}
         return {field.name: field.type for field in decl.fields}
-
 
 
 

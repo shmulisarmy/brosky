@@ -29,6 +29,11 @@ class IfExpr:
     else_branch: 'Expression'
 
 @dataclass
+class FieldAccess:
+    target: 'Expression'
+    field: str
+
+@dataclass
 class Assignment:
     target: Identifier
     value: 'Expression'
@@ -117,6 +122,6 @@ class FunctionDecl:
     parameters: List[VarDecl] = field(default_factory=list)
     type_parameters: List[TypeParam] = field(default_factory=list)
 
-Expression = Identifier | IntLiteral | StringLiteral | BinaryExpr | IfExpr | StructLiteral | Assignment | FunctionCall
+Expression = Identifier | IntLiteral | StringLiteral | BinaryExpr | IfExpr | FieldAccess | StructLiteral | Assignment | FunctionCall | GenericFunctionCall
 Statement = VarDecl | WhileStmt | Assignment | Expression | ReturnStmt
 TopLevelDecl = StructDecl | FunctionDecl

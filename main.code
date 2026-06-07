@@ -13,7 +13,7 @@ function add(a int, b int) int {
 function generic_add<T>(a T, b T) T {
     generic_add<Person>(Person{name: "John", age: 30}, Person{name: "Jane", age: 25})
     double_generic<Person, T>()
-    return a + b
+    return a
 }
 
 
@@ -28,7 +28,18 @@ function generic_print<T>(a T) {
 function generic_multiply<T>(a T, b T) T {
     generic_print<int>(2)
     
-    return a * b
+    return a
+}
+
+
+function bro() Person {
+    var b int = 0
+    var i int = 0
+    while (i < 5) {
+        b = b + 1
+        i = i + 1
+    }
+    return Person{name: "John", age: b}
 }
 
 
@@ -38,6 +49,9 @@ function main() {
     var b int = 10
     var c int = 15
     var d int = 20
+
+
+    var name string = person.name
 
     while (a < b) {
         a = a + 1

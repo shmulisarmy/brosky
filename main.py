@@ -1,195 +1,34 @@
 
+
+
 from brosky_parser import parse_file
-from copy import deepcopy
-from colors import yellow
-from dataclasses import dataclass
-from ast_nodes import *
-from colors import blue
+from type_compiler import type_check_function, type_check_struct
+from generate_ir import create_stmt_ir
 from generic_instantiations import collect_generic_instantiations
-from utils.decorators import log_with_out_first_arg
+from ast_nodes import FunctionDecl, StructDecl
 
-
-
-
-
-
-def look_up_function_var_type(function: FunctionDecl, name: str) -> Type:
-    for var in function.parameters:
-        if var.name == name:
-            return var.type
-    for var in function.body.statements:
-        if isinstance(var, VarDecl) and var.name == name:
-            return var.type
-    raise Exception(f"Variable {name} not found")
-
-
-@log_with_out_first_arg
-def get_expression_type(scope: FunctionDecl, expr: Expression) -> Type:
-    match expr:
-        case Identifier():
-            return look_up_function_var_type(scope, expr.name)
-        case IntLiteral():
-            return Type(name="int")
-        case StringLiteral():
-            return Type(name="string")
-        case BinaryExpr():
-            left_type = get_expression_type(scope, expr.left)
-            right_type = get_expression_type(scope, expr.right)
-            assert left_type == right_type, f"Binary expression types must match for operator '{expr.op}': got {left_type} and {right_type}"
-            # Comparison operators return bool
-            if expr.op in ["<", ">", "<=", ">=", "==", "!="]:
-                return Type(name="bool")
-            return left_type
-        case IfExpr():
-            assert expr.else_branch is not None, "If stmt as an expression must have else branch"
-            then_type = get_expression_type(scope, expr.then_branch)
-            else_type = get_expression_type(scope, expr.else_branch)
-            assert then_type == else_type, f"If expression types must match: then branch is {then_type}, else branch is {else_type}"
-            return then_type
-        case StructLiteral(type=type_):
-            return type_
-        case FunctionCall():
-            func = program[expr.name]
-            assert len(func.type_parameters) == 0, f"Function {expr.name} is a generic function and must be called with type arguments"
-            return func.return_type
-        case GenericFunctionCall():
-            func = program[expr.name]
-            type_map = {}
-            for i, type_arg in enumerate(expr.type_arguments):
-                type_map[func.type_parameters[i]] = type_arg
-            return recursively_mapped_type(func.return_type, type_map)
-
-
-
-def recursively_mapped_type(type_: Type, type_map: dict[str, Type]) -> Type:
-    #todo: make properly
-    new_type = deepcopy(type_)
-    if new_type.name in type_map:
-        return type_map[new_type.name]
-    if new_type.subtypes is not None:
-        new_type.subtypes = [recursively_mapped_type(arg, type_map) for arg in new_type.subtypes]
-    return new_type
-
-
-def type_check_function(function: FunctionDecl) -> None:
-    print(f"Type checking function {function.name}")
-    for stmt in function.body.statements:
-        match stmt:
-            case Assignment(target=Identifier(name=name), value=value):
-                var_type = look_up_function_var_type(function, name)
-                value_type = get_expression_type(function, value)
-                assert var_type == value_type, f"Assignment type mismatch in function '{function.name}': variable '{name}' has type {var_type} but assigned value has type {value_type}"
-                type_check_expression(function, value)
-            case ReturnStmt(value):
-                value_type = get_expression_type(function, value)
-                assert function.return_type == value_type, f"Return type mismatch in function '{function.name}': expected {function.return_type} but got {value_type}"
-                type_check_expression(function, value)
-            case VarDecl(type=type_, value=value):
-                if value is not None:
-                    var_type = get_expression_type(function, value)
-                    assert type_ == var_type, f"Variable declaration type mismatch in function '{function.name}': variable '{stmt.name}' declared as {type_} but initialized with {var_type}"
-                type_check_expression(function, value)
-            case WhileStmt(condition, body):
-                cond_type = get_expression_type(function, condition)
-                assert cond_type == Type(name="bool"), f"While condition in function '{function.name}' must be bool but got {cond_type}"
-                # Recursively type check the while loop body
-                for inner_stmt in body.statements:
-                    match inner_stmt:
-                        case Assignment(target=Identifier(name=name), value=value):
-                            var_type = look_up_function_var_type(function, name)
-                            value_type = get_expression_type(function, value)
-                            assert var_type == value_type, f"Assignment type mismatch in function '{function.name}' (while loop body): variable '{name}' has type {var_type} but assigned value has type {value_type}"
-                            type_check_expression(function, value)
-                        case _:
-                    
-                            pass  # Handle other statement types as needed
-            case GenericFunctionCall():
-                type_check_expression(function, stmt)
-            case FunctionCall():
-                type_check_expression(function, stmt)
-
-            case _:
-                raise Exception(f"Unknown statement type: {stmt}")
-
-
-
-def type_check_struct(struct: StructDecl) -> None:
-    for field in struct.fields:
-        if field.value is not None:
-            field_type = get_expression_type(struct, field.value)
-            assert field.type == field_type, f"Field {struct.name}.{blue(field.name)} type mismatch: expected {field.type} but got {field_type}"
-
-
-
-def type_check_expression(scope: FunctionDecl, expr: Expression) -> None:
-    """
-    Recursively type check an expression.
-    """
-    match expr:
-        case BinaryExpr():
-            type_check_expression(scope, expr.left)
-            type_check_expression(scope, expr.right)
-            left_type = get_expression_type(scope, expr.left)
-            right_type = get_expression_type(scope, expr.right)
-            assert left_type == right_type, f"Binary expression type mismatch: left is {left_type}, right is {right_type}"
-        case FunctionCall():
-            func = program[expr.name]
-            assert len(func.type_parameters) == 0, f"Function {expr.name} is a generic function and must be called with type arguments"
-            assert len(expr.arguments) == len(func.parameters), f"Function {expr.name} called with wrong number of arguments"
-            for arg in expr.arguments:
-                param = func.parameters[expr.arguments.index(arg)]
-                type_check_expression(scope, arg)
-                arg_type = get_expression_type(scope, arg)
-                param_type = param.type
-                assert arg_type == param_type, f"Function {expr.name} argument {yellow(param.name)} called with wrong argument type: expected {param_type} but got {arg_type} in function {yellow(scope.name)}"
-        case StructLiteral():
-            structDecl = program[expr.type.name]
-            for fieldAssignment in expr.fields:
-                field = structDecl.get_field(fieldAssignment.name)
-                fieldAssignmentType = get_expression_type(scope, fieldAssignment.value)
-                assert fieldAssignmentType == field.type, f"Field {structDecl.name}.{blue(fieldAssignment.name)} type mismatch: expected {field.type} but got {fieldAssignmentType}"
-                
-        case StructDecl():
-            for field in expr.fields:
-                field_type = get_expression_type(scope, field)
-                if field_type is not None:
-                    type_check_expression(scope, field)
-                
-        case IfExpr():
-            type_check_expression(scope, expr.condition)
-            type_check_expression(scope, expr.then_branch)
-            type_check_expression(scope, expr.else_branch)
-            then_type = get_expression_type(scope, expr.then_branch)
-            else_type = get_expression_type(scope, expr.else_branch)
-            assert then_type == else_type, f"If expression type mismatch: then branch is {then_type}, else branch is {else_type}"
-        case GenericFunctionCall():
-            func = program[expr.name]
-            type_map = {}
-            for i, type_arg in enumerate(expr.type_arguments):
-                type_map[func.type_parameters[i]] = type_arg
-            for i, arg in enumerate(expr.arguments):
-                param = func.parameters[i]
-                type_check_expression(scope, arg)
-                arg_type = get_expression_type(scope, arg)
-                assert arg_type == recursively_mapped_type(param.type, type_map), f"Generic function {expr.name} argument {i} called with wrong argument type: expected {recursively_mapped_type(param.type, type_map)} but got {arg_type}"
-        # case _:
-        #     raise Exception(f"Unknown expression type: {expr}")
-
-
-
-
-
-program = parse_file("main.code")
+program = parse_file    ("main.code")
 
 for name, decl in program.items():
     match decl:
         case FunctionDecl():
-            type_check_function(decl)
+            type_check_function(program, decl)
         case StructDecl():
-            type_check_struct(decl)
+            type_check_struct(program, decl)
         case _:
             raise Exception(f"Unknown declaration type: {decl}")
 
 print("Generic function instantiations:")
 for line in collect_generic_instantiations(program).formatted_lines():
     print(line)
+
+
+
+for name, decl in program.items():
+    match decl:
+        case FunctionDecl():
+            print(f"\n\n\n\nGenerating IR for function {name}")
+            for statement in decl.body.statements:
+                create_stmt_ir(program, decl, statement)
+        case _:
+            pass
