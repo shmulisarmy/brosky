@@ -12,16 +12,22 @@ function add(a int, b int) int {
 
 function generic_add<T>(a T, b T) T {
     generic_add<Person>(Person{name: "John", age: 30}, Person{name: "Jane", age: 25})
+    double_generic<Person, T>()
     return a + b
 }
 
 
+function double_generic<T1, T2>() {
+    double_generic<T2, T1>()
+
+}
 function generic_print<T>(a T) {
 }
 
 
 function generic_multiply<T>(a T, b T) T {
     generic_print<int>(2)
+    
     return a * b
 }
 

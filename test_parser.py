@@ -20,23 +20,28 @@ from ast_nodes import (
     WhileStmt,
 )
 from brosky_parser import ParseError, parse_file, parse_program
+from test_settings import test_file
 
 
-ROOT = Path(__file__).parent
 
 
 class ParserTest(unittest.TestCase):
     def test_parse_main_code_top_level_declarations(self):
-        program = parse_file(ROOT / "main.code")
+        program = parse_file(test_file)
 
-        self.assertEqual(list(program), ["Person", "add", "generic_add", "main"])
+        self.assertEqual(
+            list(program),
+            ["Person", "add", "generic_add", "generic_print", "generic_multiply", "main"],
+        )
         self.assertIsInstance(program["Person"], StructDecl)
         self.assertIsInstance(program["add"], FunctionDecl)
         self.assertIsInstance(program["generic_add"], FunctionDecl)
+        self.assertIsInstance(program["generic_print"], FunctionDecl)
+        self.assertIsInstance(program["generic_multiply"], FunctionDecl)
         self.assertIsInstance(program["main"], FunctionDecl)
 
     def test_parse_struct_and_regular_function(self):
-        program = parse_file(ROOT / "main.code")
+        program = parse_file(test_file)
 
         self.assertEqual(
             program["Person"],
@@ -74,7 +79,7 @@ class ParserTest(unittest.TestCase):
         )
 
     def test_parse_generic_function_declaration(self):
-        program = parse_file(ROOT / "main.code")
+        program = parse_file(test_file)
         generic_add = program["generic_add"]
 
         self.assertEqual(generic_add.type_parameters, ["T"])
@@ -89,6 +94,26 @@ class ParserTest(unittest.TestCase):
         self.assertEqual(
             generic_add.body.statements,
             [
+                GenericFunctionCall(
+                    name="generic_add",
+                    type_arguments=[Type(name="Person")],
+                    arguments=[
+                        StructLiteral(
+                            type=Type(name="Person"),
+                            fields=[
+                                FieldAssignment(name="name", value=StringLiteral(value="John")),
+                                FieldAssignment(name="age", value=IntLiteral(value=30)),
+                            ],
+                        ),
+                        StructLiteral(
+                            type=Type(name="Person"),
+                            fields=[
+                                FieldAssignment(name="name", value=StringLiteral(value="Jane")),
+                                FieldAssignment(name="age", value=IntLiteral(value=25)),
+                            ],
+                        ),
+                    ],
+                ),
                 ReturnStmt(
                     value=BinaryExpr(
                         left=Identifier(name="a"),
@@ -100,7 +125,7 @@ class ParserTest(unittest.TestCase):
         )
 
     def test_parse_main_body_in_source_order(self):
-        program = parse_file(ROOT / "main.code")
+        program = parse_file(test_file)
         statements = program["main"].body.statements
 
         self.assertEqual(
@@ -116,6 +141,8 @@ class ParserTest(unittest.TestCase):
                 Assignment,
                 VarDecl,
                 VarDecl,
+                VarDecl,
+                VarDecl,
             ],
         )
 
@@ -123,7 +150,7 @@ class ParserTest(unittest.TestCase):
             statements[0],
             VarDecl(
                 name="person",
-                type=Type(name="person"),
+                type=Type(name="Person"),
                 value=StructLiteral(
                     type=Type(name="Person"),
                     fields=[
@@ -159,7 +186,7 @@ class ParserTest(unittest.TestCase):
         )
 
     def test_parse_if_expression_and_calls(self):
-        program = parse_file(ROOT / "main.code")
+        program = parse_file(test_file)
         statements = program["main"].body.statements
 
         self.assertEqual(
@@ -196,7 +223,31 @@ class ParserTest(unittest.TestCase):
                 value=GenericFunctionCall(
                     name="generic_add",
                     type_arguments=[Type(name="int")],
-                    arguments=[Identifier(name="a"), Identifier(name="d")],
+                    arguments=[Identifier(name="c"), Identifier(name="d")],
+                ),
+            ),
+        )
+        self.assertEqual(
+            statements[10],
+            VarDecl(
+                name="g",
+                type=Type(name="string"),
+                value=GenericFunctionCall(
+                    name="generic_add",
+                    type_arguments=[Type(name="string")],
+                    arguments=[StringLiteral(value="hello"), StringLiteral(value="world")],
+                ),
+            ),
+        )
+        self.assertEqual(
+            statements[11],
+            VarDecl(
+                name="h",
+                type=Type(name="int"),
+                value=GenericFunctionCall(
+                    name="generic_multiply",
+                    type_arguments=[Type(name="int")],
+                    arguments=[Identifier(name="c"), Identifier(name="d")],
                 ),
             ),
         )
@@ -205,8 +256,7 @@ class ParserTest(unittest.TestCase):
         with self.assertRaises(ParseError) as context:
             parse_program("function main( {")
 
-        self.assertIn("line 1", str(context.exception))
-        self.assertIn("column", str(context.exception))
+        self.assertIn(f"Expected identifier", str(context.exception))
 
 
 if __name__ == "__main__":

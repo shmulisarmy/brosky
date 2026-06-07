@@ -5,6 +5,7 @@ from colors import yellow
 from dataclasses import dataclass
 from ast_nodes import *
 from colors import blue
+from generic_instantiations import collect_generic_instantiations
 from utils.decorators import log_with_out_first_arg
 
 
@@ -189,3 +190,6 @@ for name, decl in program.items():
         case _:
             raise Exception(f"Unknown declaration type: {decl}")
 
+print("Generic function instantiations:")
+for line in collect_generic_instantiations(program).formatted_lines():
+    print(line)
