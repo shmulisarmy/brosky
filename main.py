@@ -136,11 +136,19 @@ def type_check_expression(scope: FunctionDecl, expr: Expression) -> None:
                 arg_type = get_expression_type(scope, arg)
                 param_type = param.type
                 assert arg_type == param_type, f"Function {expr.name} argument {yellow(param.name)} called with wrong argument type: expected {param_type} but got {arg_type} in function {yellow(scope.name)}"
+        case StructLiteral():
+            structDecl = program[expr.type.name]
+            for fieldAssignment in expr.fields:
+                field = structDecl.get_field(fieldAssignment.name)
+                fieldAssignmentType = get_expression_type(scope, fieldAssignment.value)
+                assert fieldAssignmentType == field.type, f"Field {structDecl.name}.{blue(fieldAssignment.name)} type mismatch: expected {field.type} but got {fieldAssignmentType}"
+                
         case StructDecl():
             for field in expr.fields:
                 field_type = get_expression_type(scope, field)
                 if field_type is not None:
                     type_check_expression(scope, field)
+                
         case IfExpr():
             type_check_expression(scope, expr.condition)
             type_check_expression(scope, expr.then_branch)

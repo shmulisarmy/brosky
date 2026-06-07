@@ -39,6 +39,16 @@ class StructDecl:
     name: str
     fields: List[VarDecl]
 
+
+    def get_field(self, name: str) -> VarDecl:
+        for field in self.fields:
+            if field.name == name:
+                return field
+        raise Exception(f"Field {name} not found in struct {self.name}")
+
+
+
+
 @dataclass
 class FieldAssignment:
     name: str
