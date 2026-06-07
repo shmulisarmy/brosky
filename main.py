@@ -100,7 +100,12 @@ def type_check_function(function: FunctionDecl) -> None:
                             assert var_type == value_type, f"Assignment type mismatch in function '{function.name}' (while loop body): variable '{name}' has type {var_type} but assigned value has type {value_type}"
                             type_check_expression(function, value)
                         case _:
+                    
                             pass  # Handle other statement types as needed
+            case GenericFunctionCall():
+                type_check_expression(function, stmt)
+            case FunctionCall():
+                type_check_expression(function, stmt)
 
             case _:
                 raise Exception(f"Unknown statement type: {stmt}")
