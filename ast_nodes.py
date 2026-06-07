@@ -1,0 +1,112 @@
+from typing import TypeAlias
+from dataclasses import field
+from dataclasses import dataclass
+from typing import List
+from colors import green
+
+@dataclass
+class Identifier:
+    name: str
+    
+@dataclass
+class StringLiteral:
+    value: str  
+
+@dataclass
+class IntLiteral:
+    value: int
+
+@dataclass
+class BinaryExpr:
+    left: 'Expression'
+    op: str
+    right: 'Expression'
+
+@dataclass
+class IfExpr:
+    condition: 'Expression'
+    then_branch: 'Expression'
+    else_branch: 'Expression'
+
+@dataclass
+class Assignment:
+    target: Identifier
+    value: 'Expression'
+
+
+@dataclass
+class StructDecl:
+    name: str
+    fields: List[VarDecl]
+
+@dataclass
+class FieldAssignment:
+    name: str
+    value: 'Expression'
+
+
+
+@dataclass
+class Type:
+    name: str
+    subtypes: List['Type'] = field(default_factory=list)
+
+
+    def __str__(self):
+        sub_str = ""
+        if self.subtypes:
+            sub_str = f"<{', '.join(str(t) for t in self.subtypes)}>"
+        return f"{green(self.name)}{sub_str}"
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Type):
+            raise TypeError(f"Cannot compare Type with {type(other)}")
+        return self.name == other.name
+
+@dataclass
+class StructLiteral:
+    type: Type
+    fields: List[FieldAssignment]
+
+@dataclass
+class VarDecl:
+    name: str
+    type: Type
+    value: 'Expression'
+
+@dataclass
+class Block:
+    statements: List['Statement']
+
+@dataclass
+class WhileStmt:
+    condition: 'Expression'
+    body: Block
+
+@dataclass
+class FunctionCall:
+    name: str
+    arguments: List['Expression']
+
+
+@dataclass
+class GenericFunctionCall:
+    name: str
+    arguments: List['Expression']
+    type_arguments: List[Type]
+    
+@dataclass
+class ReturnStmt:
+    value: 'Expression'
+TypeParam: TypeAlias = str
+@dataclass
+class FunctionDecl:
+    name: str
+    body: Block
+    return_type: Type
+    parameters: List[VarDecl] = field(default_factory=list)
+    type_parameters: List[TypeParam] = field(default_factory=list)
+
+Expression = Identifier | IntLiteral | StringLiteral | BinaryExpr | IfExpr | StructLiteral | Assignment | FunctionCall
+Statement = VarDecl | WhileStmt | Assignment | Expression | ReturnStmt
+TopLevelDecl = StructDecl | FunctionDecl
