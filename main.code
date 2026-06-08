@@ -2,8 +2,16 @@
 struct Person {
     age int = 42
     name string
+    eat() {
+        generic_print<Person>(this)
+    }
 }
 
+
+
+function Person.print() {
+    generic_print<Person>(this)
+}
 
 
 function add(a int, b int) int {
@@ -47,6 +55,26 @@ function bro() Person {
     return Person{name: "John", age: b}
 }
 
+
+function loop(){
+    var a int = 0
+    var i int = 0
+    var p Person = if (i < 5) {
+        Person{name: "John", age: 30}
+    } else {
+        Person{name: "Jane", age: 25}
+    }
+}
+
+
+function fib(n int) int {
+    var a int = if (n <= 1) {
+        n
+    } else {
+        fib(n - 1) + fib(n - 2)
+    }
+    return a
+}
 
 function main() { 
     var person Person = Person{age: 30, name: "John"}

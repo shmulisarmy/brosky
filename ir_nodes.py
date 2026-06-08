@@ -106,12 +106,12 @@ class Label:
 
 @dataclass(frozen=True)
 class JumpIfZero:
-    target: str
+    jump_by: int
 
 
 @dataclass(frozen=True)
 class Jump:
-    target: str
+    jump_by: int
 
 
 @dataclass(frozen=True)

@@ -43,6 +43,7 @@ class Assignment:
 class StructDecl:
     name: str
     fields: List[VarDecl]
+    methods: List[FunctionDecl]
 
 
     def get_field(self, name: str) -> VarDecl:

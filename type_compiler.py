@@ -72,6 +72,7 @@ def get_expression_type(program, scope: FunctionDecl, expr: Expression) -> Type:
 
 def recursively_mapped_type(type_: Type, type_map: dict[str, Type]) -> Type:
     #todo: make properly
+    
     new_type = deepcopy(type_)
     if not isinstance(new_type, Type):
         print(f"Type is string: {type_}")

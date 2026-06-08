@@ -183,6 +183,10 @@ class Parser:
 
         while not self._at("EOF"):
             decl = self._parse_top_level_decl()
+            if isinstance(decl, StructDecl):
+                for method in decl.methods:
+                    method.parameters.insert(0, VarDecl(name="this", type=Type(name=decl.name), value=None))
+                    program[f"{decl.name}.{method.name}"] = method
             if decl.name in program:
                 self._error(f"Duplicate top-level declaration {decl.name!r}")
             program[decl.name] = decl
@@ -203,8 +207,15 @@ class Parser:
         self._expect("{")
         fields: list[VarDecl] = []
         self._skip_newlines()
+        methods: list[FunctionDecl] = []
 
         while not self._at("}"):
+            print(f'{self._peek(1).value = }')
+            
+            if self._peek(1).value == "(":
+                methods.append(self._parse_function_decl_post_keyword())
+                self._skip_newlines()
+                continue
             field_name = self._expect_identifier()
             field_type = self._parse_type()
             value = None
@@ -214,14 +225,22 @@ class Parser:
             self._skip_newlines()
 
         self._expect("}")
-        return StructDecl(name=name, fields=fields)
+        return StructDecl(name=name, fields=fields, methods=methods)
 
     def _parse_function_decl(self) -> FunctionDecl:
         self._expect_keyword("function")
+        return self._parse_function_decl_post_keyword()
+    def _parse_function_decl_post_keyword(self) -> FunctionDecl:
         name = self._expect_identifier()
+        on_type = False
+        if self._match("."):
+            on_type = name
+            name += "." + self._expect_identifier()
         type_parameters = self._parse_type_parameters()
         self._expect("(")
         parameters = self._parse_parameters()
+        if on_type:
+            parameters.insert(0, VarDecl(name="this", type=Type(name=on_type), value=None))
         self._expect(")")
 
         return_type = Type(name="void")
