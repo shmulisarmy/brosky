@@ -1,95 +1,276 @@
+from __future__ import annotations
+
+from collections import defaultdict
+
+from ast_nodes import (
+    Assignment,
+    BinaryExpr,
+    Block,
+    Expression,
+    FieldAccess,
+    FunctionCall,
+    FunctionDecl,
+    GenericFunctionCall,
+    Identifier,
+    IfExpr,
+    IntLiteral,
+    ReturnStmt,
+    Statement,
+    StringLiteral,
+    StructDecl,
+    StructLiteral,
+    VarDecl,
+    WhileStmt,
+)
+from ir_nodes import (
+    AddOffset,
+    BinaryOperation,
+    CallFunction,
+    CallGenericFunction,
+    DeclareLocalNamed,
+    FunctionIR,
+    IRInstruction1,
+    IRParameter,
+    IRProgram,
+    Jump,
+    JumpIfZero,
+    Label,
+    LoadAddressedValue,
+    LoadFieldAddress1,
+    LoadIntLiteral,
+    LoadLocalAddress,
+    LoadStringLiteral,
+    ReturnValue1,
+    SaveStackLocation,
+    StoreAddressedValue,
+    StoreLocal,
+)
 from type_compiler import get_expression_type
-from ast_nodes import *
-from typeguard import typechecked
 
-@typechecked
-def create_stmt_ir(program, function: FunctionDecl, expression: Statement) -> None:
-    match expression:
+
+_SUPPORTED_BINARY_OPERATORS = {"+", "-", "*", "/", "<", ">", "<=", ">=", "==", "!="}
+
+
+class _LabelFactory:
+    def __init__(self):
+        self._counts: dict[str, int] = defaultdict(int)
+
+    def make(self, prefix: str) -> str:
+        count = self._counts[prefix]
+        self._counts[prefix] += 1
+        return f"{prefix}_{count}"
+
+
+def generate_program_ir(program: dict[str, StructDecl | FunctionDecl]) -> IRProgram:
+    functions = [
+        generate_function_ir(program, decl)
+        for decl in program.values()
+        if isinstance(decl, FunctionDecl)
+    ]
+    return IRProgram(functions=tuple(functions))
+
+
+def generate_function_ir(
+    program: dict[str, StructDecl | FunctionDecl],
+    function: FunctionDecl,
+) -> FunctionIR:
+    instructions = create_block_ir(program, function, function.body)
+    return FunctionIR(
+        name=function.name,
+        return_type=function.return_type,
+        parameters=tuple(
+            IRParameter(name=parameter.name, type=parameter.type)
+            for parameter in function.parameters
+        ),
+        instructions=tuple(instructions),
+    )
+
+
+def create_stmt_ir(
+    program: dict[str, StructDecl | FunctionDecl],
+    function: FunctionDecl,
+    statement: Statement,
+    labels: _LabelFactory | None = None,
+) -> list[IRInstruction1]:
+    labels = labels or _LabelFactory()
+
+    match statement:
         case ReturnStmt():
-            create_expression_ir(program, function, expression.value)
+            instructions = create_expression_ir(program, function, statement.value, labels)
+            instructions.append(ReturnValue1(get_expression_type(program, function, statement.value)))
+            return instructions
+
         case VarDecl():
-            create_expression_ir(program, function, expression.value)
-            print(f"\tstore stack value into local variable {expression.name}")
+            instructions: list[IRInstruction1] = [
+                DeclareLocalNamed(name=statement.name, type=statement.type)
+            ]
+            if statement.value is not None:
+                instructions.extend(
+                    create_expression_ir(program, function, statement.value, labels)
+                )
+                instructions.append(StoreLocal(name=statement.name))
+            return instructions
+
         case Assignment():
-            create_expression_ir(program, function, expression.value)
-            load_offset_ir(program, function, expression.target)
-            print(f"\tstore value in stack location on stack")
-        case ReturnStmt():
-            create_expression_ir(program, function, expression.value)
+            instructions = create_expression_ir(program, function, statement.value, labels)
+            instructions.extend(load_offset_ir(program, function, statement.target))
+            instructions.append(StoreAddressedValue())
+            return instructions
+
         case WhileStmt():
-            create_expression_ir(program, function, expression.condition)
-            print(f"\tjmp if zero to end of while loop")
-            create_block_ir(program, function, expression.body)
-            print(f"\tjmp to start of while loop")
-        case IfExpr():
-            create_expression_ir(program, function, expression)
-        case FunctionCall():
-            create_expression_ir(program, function, expression)
-        case GenericFunctionCall():
-            create_expression_ir(program, function, expression)
+            start_label = labels.make("while_start")
+            end_label = labels.make("while_end")
+            instructions = [Label(start_label)]
+            instructions.extend(
+                create_expression_ir(program, function, statement.condition, labels)
+            )
+            instructions.append(JumpIfZero(target=end_label))
+            instructions.extend(create_block_ir(program, function, statement.body, labels))
+            instructions.append(Jump(target=start_label))
+            instructions.append(Label(end_label))
+            return instructions
+
+        case IfExpr() | FunctionCall() | GenericFunctionCall():
+            return create_expression_ir(program, function, statement, labels)
+
         case _:
-            raise Exception(f"Unknown statement type: {expression}")
+            raise Exception(f"Unknown statement type: {statement}")
 
 
-@typechecked
-def create_block_ir(program, function: FunctionDecl, block: Block) -> None:
+def create_block_ir(
+    program: dict[str, StructDecl | FunctionDecl],
+    function: FunctionDecl,
+    block: Block,
+    labels: _LabelFactory | None = None,
+) -> list[IRInstruction1]:
+    labels = labels or _LabelFactory()
+    instructions: list[IRInstruction1] = []
     for statement in block.statements:
-        create_stmt_ir(program, function, statement)
-@typechecked
-def create_expression_ir(program, function: FunctionDecl, expression: Expression) -> None:
+        instructions.extend(create_stmt_ir(program, function, statement, labels))
+    return instructions
+
+
+def create_expression_ir(
+    program: dict[str, StructDecl | FunctionDecl],
+    function: FunctionDecl,
+    expression: Expression,
+    labels: _LabelFactory | None = None,
+) -> list[IRInstruction1]:
+    labels = labels or _LabelFactory()
+
     match expression:
         case IntLiteral():
-            print(f"\tLoading integer literal: {expression.value}")
+            return [LoadIntLiteral(value=expression.value)]
+
         case StringLiteral():
-            print(f"\tLoading string literal: {expression.value}")
+            return [LoadStringLiteral(value=expression.value)]
+
         case Identifier():
-            load_offset_ir(program, function, expression)
-            print(f"\tplace value at offset on the stack")
-            
-        case BinaryExpr(left, operator, right):
-            create_expression_ir(program, function, left)
-            create_expression_ir(program, function, right)
-            assert operator in ["+", "-", "*", "/", "<", ">"], f"Unsupported binary operator: {operator}"
-            assert get_expression_type(program, function, left).name == "int", f"Binary operation {operator} requires int operands and left operand is {get_expression_type(program, function, left).name}"
-            assert get_expression_type(program, function, right).name == "int", f"Binary operation {operator} requires int operands and right operand is {get_expression_type(program, function, right).name}"
-            print(f"\tPerforming binary int operation: {operator}")
+            instructions = load_offset_ir(program, function, expression)
+            instructions.append(LoadAddressedValue(type=get_expression_type(program, function, expression)))
+            return instructions
+
+        case BinaryExpr():
+            assert expression.op in _SUPPORTED_BINARY_OPERATORS, (
+                f"Unsupported binary operator: {expression.op}"
+            )
+            left_type = get_expression_type(program, function, expression.left)
+            right_type = get_expression_type(program, function, expression.right)
+            result_type = get_expression_type(program, function, expression)
+            instructions = create_expression_ir(program, function, expression.left, labels)
+            instructions.extend(
+                create_expression_ir(program, function, expression.right, labels)
+            )
+            instructions.append(
+                BinaryOperation(
+                    operator=expression.op,
+                    left_type=left_type,
+                    right_type=right_type,
+                    result_type=result_type,
+                )
+            )
+            return instructions
+
         case FunctionCall():
-            print(f"\tsave stack location")
+            instructions: list[IRInstruction1] = [SaveStackLocation()]
             for arg in expression.arguments:
-                create_expression_ir(program, function, arg)
-            print(f"\tcalling function {expression.name}")
+                instructions.extend(
+                    create_expression_ir(program, function, arg, labels)
+                )
+            instructions.append(CallFunction(name=expression.name))
+            return instructions
+
         case GenericFunctionCall():
-            print(f"\tsave stack location")
+            instructions: list[IRInstruction1] = [SaveStackLocation()]
             for arg in expression.arguments:
-                create_expression_ir(program, function, arg)
-            print(f"\tcalling function {expression.name}<{','.join(str(t) for t in expression.type_arguments)}>")
+                instructions.extend(
+                    create_expression_ir(program, function, arg, labels)
+                )
+            instructions.append(
+                CallGenericFunction(
+                    name=expression.name,
+                    type_arguments=tuple(expression.type_arguments),
+                )
+            )
+            return instructions
+
         case StructLiteral():
-            for field in sorted(expression.fields, key=lambda f: f.name):
-                create_expression_ir(program, function, field.value)
+            fields = tuple(sorted(expression.fields, key=lambda field: field.name))
+            instructions: list[IRInstruction1] = []
+            for field in fields:
+                instructions.extend(create_expression_ir(program, function, field.value, labels))
+            return instructions
 
         case FieldAccess():
-            load_offset_ir(program, function, expression.target)
-            print(f"\tplace value at offset on the stack")
-            # TODO: add offset calculation for field
+            instructions = load_offset_ir(program, function, expression)
+            instructions.append(LoadAddressedValue(type=get_expression_type(program, function, expression)))
+            return instructions
+
         case IfExpr():
-            create_expression_ir(program, function, expression.condition)
-            print(f"\tjmp if zero to else branch")
-            create_expression_ir(program, function, expression.then_branch)
-            if expression.else_branch:
-                print(f"\tjmp to end of else branch")
-                create_expression_ir(program, function, expression.else_branch)
+            else_label = labels.make("if_else")
+            end_label = labels.make("if_end")
+            instructions = create_expression_ir(
+                program, function, expression.condition, labels
+            )
+            instructions.append(JumpIfZero(target=else_label))
+            instructions.extend(
+                create_expression_ir(program, function, expression.then_branch, labels)
+            )
+            instructions.append(Jump(target=end_label))
+            instructions.append(Label(else_label))
+            if expression.else_branch is not None:
+                instructions.extend(
+                    create_expression_ir(
+                        program, function, expression.else_branch, labels
+                    )
+                )
+            instructions.append(Label(end_label))
+            return instructions
 
         case _:
             raise Exception(f"Unknown expression type: {expression}")
 
 
-
-def load_offset_ir(program, function: FunctionDecl, expression: Expression):
+def load_offset_ir(
+    program: dict[str, StructDecl | FunctionDecl],
+    function: FunctionDecl,
+    expression: Expression,
+) -> list[IRInstruction1]:
     match expression:
         case Identifier():
-            print(f"\tplace identifier {expression.name} offset on stack")
+            return [LoadLocalAddress(name=expression.name)]
+
         case FieldAccess():
-            type_ = get_expression_type(program, function, expression.target)
-            load_offset_ir(program, function, expression.target)
-            print(f"\tplace offset for field {expression.field} of cls {type_.name} on stack")
-            print(f"\tadd")
+            target_type = get_expression_type(program, function, expression.target)
+            instructions = load_offset_ir(program, function, expression.target)
+            instructions.append(
+                LoadFieldAddress1(
+                    struct_type=target_type,
+                    field_name=expression.field,
+                )
+            )
+            instructions.append(AddOffset())
+            return instructions
+
+        case _:
+            raise Exception(f"Cannot take offset of expression type: {expression}")

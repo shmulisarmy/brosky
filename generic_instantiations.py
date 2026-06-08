@@ -1,4 +1,5 @@
 from __future__ import annotations
+from colors import green
 
 from collections import deque
 from dataclasses import dataclass
@@ -29,6 +30,14 @@ class FrozenType:
     subtypes: tuple["FrozenType", ...] = ()
 
 
+
+    def __str__(self):
+        sub_str = ""
+        if self.subtypes:
+            sub_str = f"<{', '.join(str(t) for t in self.subtypes)}>"
+        return f"{green(self.name)}{sub_str}"
+
+
 @dataclass(frozen=True, order=True)
 class FunctionInstance:
     name: str
@@ -56,7 +65,7 @@ class GenericInstantiationReport:
                 continue
             lines.append(f"{function_name}:")
             for type_arguments in type_argument_sets:
-                lines.append(f"  - {format_function_instance(FunctionInstance(function_name, type_arguments))}")
+                lines.append(f"  - {FunctionInstance(function_name, type_arguments)}")
         if self.warnings:
             lines.append("warnings:")
             lines.extend(f"  - {warning}" for warning in self.warnings)

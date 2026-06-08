@@ -1,4 +1,4 @@
-
+from typing import Type
 from ast_nodes import Expression
 from brosky_parser import parse_file
 from copy import deepcopy
@@ -8,11 +8,12 @@ from ast_nodes import *
 from colors import blue
 from generic_instantiations import collect_generic_instantiations
 from utils.decorators import log_with_out_first_arg
-from typeguard import typechecked
 
-
-
-
+try:
+    from typeguard import typechecked
+except ModuleNotFoundError:
+    def typechecked(function):
+        return function
 
 
 def look_up_function_var_type(function: FunctionDecl, name: str) -> Type:
@@ -72,6 +73,8 @@ def get_expression_type(program, scope: FunctionDecl, expr: Expression) -> Type:
 def recursively_mapped_type(type_: Type, type_map: dict[str, Type]) -> Type:
     #todo: make properly
     new_type = deepcopy(type_)
+    if not isinstance(new_type, Type):
+        print(f"Type is string: {type_}")
     if new_type.name in type_map:
         return type_map[new_type.name]
     if new_type.subtypes is not None:
@@ -183,3 +186,14 @@ def type_check_expression(program, scope: FunctionDecl, expr: Expression) -> Non
         # case _:
         #     raise Exception(f"Unknown expression type: {expr}")
 
+
+
+def type_check_program(program: dict[str, FunctionDecl | StructDecl]):
+    for name, decl in program.items():
+        match decl:
+            case FunctionDecl():
+                type_check_function(program, decl)
+            case StructDecl():
+                type_check_struct(program, decl)
+            case _:
+                raise Exception(f"Unknown declaration type: {decl}")

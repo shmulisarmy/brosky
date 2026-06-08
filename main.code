@@ -1,7 +1,7 @@
 
 struct Person {
-    name string
     age int = 42
+    name string
 }
 
 
@@ -11,8 +11,12 @@ function add(a int, b int) int {
 }
 
 function generic_add<T>(a T, b T) T {
-    generic_add<Person>(Person{name: "John", age: 30}, Person{name: "Jane", age: 25})
+    generic_add<Person>(
+        Person{name: "John", age: 30}, 
+        Person{name: "Jane", age: 25}
+    )
     double_generic<Person, T>()
+    var x int = 0
     return a
 }
 
@@ -22,13 +26,14 @@ function double_generic<T1, T2>() {
 
 }
 function generic_print<T>(a T) {
+    var b T = a
 }
 
 
 function generic_multiply<T>(a T, b T) T {
     generic_print<int>(2)
-    
-    return a
+    var a1 T = a
+    return a1
 }
 
 
@@ -43,8 +48,8 @@ function bro() Person {
 }
 
 
-function main() {
-    var person Person = Person{name: "John", age: 30}
+function main() { 
+    var person Person = Person{age: 30, name: "John"}
     var a int = 5
     var b int = 10
     var c int = 15
@@ -59,7 +64,7 @@ function main() {
 
     a = c + d
     a = if a > b {
-        c
+        c 
     } else {
         d
     }
