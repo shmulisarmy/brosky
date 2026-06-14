@@ -1,32 +1,27 @@
-from pathlib import Path
 import unittest
 
 from brosky_parser import parse_file, parse_program
-from generic_instantiations import collect_generic_instantiations
+from generic_instantiations import FrozenType, collect_generic_instantiations
 from test_settings import test_file
 
 
-ROOT = Path(__file__).parent
-
-
 class GenericInstantiationTest(unittest.TestCase):
-    def test_collects_recursive_instantiations_from_main_code(self):
+    def test_collects_recursive_instantiations_from_test_file(self):
         program = parse_file(test_file)
 
         report = collect_generic_instantiations(program)
 
         self.assertEqual(
-            report.formatted_lines(),
-            [
-                "generic_add:",
-                "  - generic_add<Person>",
-                "  - generic_add<int>",
-                "  - generic_add<string>",
-                "generic_multiply:",
-                "  - generic_multiply<int>",
-                "generic_print:",
-                "  - generic_print<int>",
-            ],
+            report.instantiations,
+            {
+                "generic_add": {
+                    (FrozenType("Person"),),
+                    (FrozenType("int"),),
+                    (FrozenType("string"),),
+                },
+                "generic_multiply": {(FrozenType("int"),)},
+                "generic_print": {(FrozenType("int"),)},
+            },
         )
         self.assertEqual(report.warnings, [])
 
@@ -47,11 +42,8 @@ class GenericInstantiationTest(unittest.TestCase):
         report = collect_generic_instantiations(program)
 
         self.assertEqual(
-            report.formatted_lines(),
-            [
-                "again:",
-                "  - again<int>",
-            ],
+            report.instantiations,
+            {"again": {(FrozenType("int"),)}},
         )
         self.assertEqual(report.warnings, [])
 
@@ -70,9 +62,22 @@ class GenericInstantiationTest(unittest.TestCase):
 
         report = collect_generic_instantiations(program, max_type_depth=3)
 
-        self.assertIn("  - grow<int>", report.formatted_lines())
-        self.assertIn("  - grow<Box<int>>", report.formatted_lines())
-        self.assertIn("  - grow<Box<Box<int>>>", report.formatted_lines())
+        int_type = FrozenType("int")
+        box_int = FrozenType("Box", (int_type,))
+        box_box_int = FrozenType("Box", (box_int,))
+        box_box_box_int = FrozenType("Box", (box_box_int,))
+
+        self.assertEqual(
+            report.instantiations,
+            {
+                "grow": {
+                    (int_type,),
+                    (box_int,),
+                    (box_box_int,),
+                    (box_box_box_int,),
+                },
+            },
+        )
         self.assertEqual(
             report.warnings,
             [
