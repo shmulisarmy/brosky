@@ -68,10 +68,16 @@ def get_expression_type(program, scope: FunctionDecl, expr: Expression) -> Type:
 
 
 
+def turn_frozen_type_into_type(frozen_type: FrozenType) -> Type:
+    return Type(name=frozen_type.name, subtypes=[turn_frozen_type_into_type(arg) for arg in frozen_type.subtypes])
+
 def recursively_mapped_type(type_: Type, type_map: dict[str, Type]) -> Type:
     #todo: make properly
-    
-    new_type = deepcopy(type_)
+    if isinstance(type_, Type):
+        new_type = deepcopy(type_)
+    else:
+        new_type = turn_frozen_type_into_type(type_)
+        
     if not isinstance(new_type, Type):
         print(f"Type is string: {type_}")
     if new_type.name in type_map:

@@ -98,12 +98,28 @@ function fib(n int) int {
     return a
 }
 
+struct Array<ItemType> {
+    item1 ItemType
+    item2 ItemType
+    item3 ItemType
+    item4 ItemType
+    item5 ItemType
+}
+
+function array_add<T>(array Array<T>, item T)  {
+}
+
 function main() { 
     var person Person = Person{age: 30, name: "John", car: Car{miles: 20}}
     var a int = 5
     var b int = 10
     var c int = 15
     var d int = 20
+
+
+
+    var arr Array<string>
+    array_add<string>(arr, "1")
 
 
     var c1 Container<Person>
