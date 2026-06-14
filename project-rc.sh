@@ -1,5 +1,3 @@
 run_tests() {
-    python3 -m unittest
+    ./venv/bin/python -m unittest
 }
-
- 
