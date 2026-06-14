@@ -1,5 +1,5 @@
 from __future__ import annotations
-from colors import green
+from utils.colors import green
 
 from collections import deque
 from dataclasses import dataclass

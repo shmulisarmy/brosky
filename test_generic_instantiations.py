@@ -1,13 +1,13 @@
 import unittest
 
-from brosky_parser import parse_file, parse_program
+from brosky_parser import parse_program
 from generic_instantiations import FrozenType, collect_generic_instantiations
-from test_settings import test_file
+from test_settings import TEST_PROGRAM
 
 
 class GenericInstantiationTest(unittest.TestCase):
-    def test_collects_recursive_instantiations_from_test_file(self):
-        program = parse_file(test_file)
+    def test_collects_recursive_instantiations_from_test_program(self):
+        program = parse_program(TEST_PROGRAM)
 
         report = collect_generic_instantiations(program)
 

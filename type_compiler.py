@@ -2,10 +2,9 @@ from typing import Type
 from ast_nodes import Expression
 from brosky_parser import parse_file
 from copy import deepcopy
-from colors import yellow
+from utils.colors import blue, yellow
 from dataclasses import dataclass
 from ast_nodes import *
-from colors import blue
 from generic_instantiations import FrozenType, collect_generic_instantiations
 from utils.decorators import log_with_out_first_arg
 

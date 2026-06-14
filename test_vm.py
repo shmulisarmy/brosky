@@ -34,7 +34,11 @@ class VirtualMachineTest(unittest.TestCase):
             ReturnValue2(1),
         ]
 
-        vm = VirtualMachine(instructions, {"add<>": 0, "main<>": 6})
+        vm = VirtualMachine(
+            instructions,
+            {"add<>": 0, "main<>": 6},
+            {0: "add<>", 6: "main<>"},
+        )
 
         self.assertEqual(vm.run_function("main<>"), 5)
 
@@ -61,7 +65,7 @@ class VirtualMachineTest(unittest.TestCase):
             ReturnValue2(1),
         ]
 
-        vm = VirtualMachine(instructions, {"main<>": 0})
+        vm = VirtualMachine(instructions, {"main<>": 0}, {0: "main<>"})
 
         self.assertEqual(vm.run_function("main<>"), 3)
 

@@ -1,4 +1,3 @@
-from pathlib import Path
 import unittest
 
 from ast_nodes import (
@@ -20,15 +19,15 @@ from ast_nodes import (
     VarDecl,
     WhileStmt,
 )
-from brosky_parser import ParseError, parse_file, parse_program
-from test_settings import test_file
+from brosky_parser import ParseError, parse_program
+from test_settings import TEST_PROGRAM
 
 
 
 
 class ParserTest(unittest.TestCase):
-    def test_parse_main_code_top_level_declarations(self):
-        program = parse_file(test_file)
+    def test_parse_program_top_level_declarations(self):
+        program = parse_program(TEST_PROGRAM)
 
         self.assertEqual(
             list(program),
@@ -42,7 +41,7 @@ class ParserTest(unittest.TestCase):
         self.assertIsInstance(program["main"], FunctionDecl)
 
     def test_parse_struct_and_regular_function(self):
-        program = parse_file(test_file)
+        program = parse_program(TEST_PROGRAM)
 
         self.assertEqual(
             program["Person"],
@@ -52,6 +51,8 @@ class ParserTest(unittest.TestCase):
                     VarDecl(name="name", type=Type(name="string"), value=None),
                     VarDecl(name="age", type=Type(name="int"), value=IntLiteral(value=42)),
                 ],
+                methods=[],
+                type_parameters=[],
             ),
         )
         self.assertEqual(
@@ -80,7 +81,7 @@ class ParserTest(unittest.TestCase):
         )
 
     def test_parse_generic_function_declaration(self):
-        program = parse_file(test_file)
+        program = parse_program(TEST_PROGRAM)
         generic_add = program["generic_add"]
 
         self.assertEqual(generic_add.type_parameters, ["T"])
@@ -126,7 +127,7 @@ class ParserTest(unittest.TestCase):
         )
 
     def test_parse_main_body_in_source_order(self):
-        program = parse_file(test_file)
+        program = parse_program(TEST_PROGRAM)
         statements = program["main"].body.statements
 
         self.assertEqual(
@@ -187,7 +188,7 @@ class ParserTest(unittest.TestCase):
         )
 
     def test_parse_if_expression_and_calls(self):
-        program = parse_file(test_file)
+        program = parse_program(TEST_PROGRAM)
         statements = program["main"].body.statements
 
         self.assertEqual(

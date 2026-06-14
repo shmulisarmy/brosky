@@ -1,5 +1,4 @@
-from colors import grey
-from colors import yellow
+from utils.colors import grey, yellow
 def log(func):
     def wrapper(*args, **kwargs):
         result = func(*args, **kwargs)
