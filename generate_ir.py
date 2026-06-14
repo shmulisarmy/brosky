@@ -124,9 +124,9 @@ def create_stmt_ir(
             instructions.extend(
                 create_expression_ir(program, function, statement.condition, labels)
             )
-            instructions.append(JumpIfZero(jump_by=end_label))
+            instructions.append(JumpIfZero(label=end_label, direction="forward"))
             instructions.extend(create_block_ir(program, function, statement.body, labels))
-            instructions.append(Jump(jump_by=start_label))
+            instructions.append(Jump(label=start_label, direction="backward"))
             instructions.append(Label(end_label))
             return instructions
 
@@ -232,14 +232,11 @@ def create_expression_ir(
             instructions = create_expression_ir(
                 program, function, expression.condition, labels
             )
-            jump_to_else_instruction_index = len(instructions)
-            instructions.append(JumpIfZero(jump_by=else_label))
+            instructions.append(JumpIfZero(label=else_label, direction="forward"))
             instructions.extend(
                 create_expression_ir(program, function, expression.then_branch, labels)
             )
-            jump_to_end_instruction_index = len(instructions)
-            instructions.append(Jump(jump_by=end_label))
-            instructions[jump_to_else_instruction_index] = JumpIfZero(jump_by=len(instructions)-(jump_to_else_instruction_index+1))
+            instructions.append(Jump(label=end_label, direction="forward"))
             instructions.append(Label(else_label))
             if expression.else_branch is not None:
                 instructions.extend(
@@ -248,7 +245,6 @@ def create_expression_ir(
                     )
                 )
             instructions.append(Label(end_label))
-            instructions[jump_to_end_instruction_index] = Jump(jump_by=len(instructions)-(jump_to_end_instruction_index+1))
             return instructions
 
         case _:

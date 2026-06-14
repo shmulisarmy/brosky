@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from cProfile import label
 from dataclasses import dataclass
-from typing import TypeAlias
+from typing import Literal, TypeAlias
 
 from ast_nodes import Type
 
@@ -104,14 +105,21 @@ class Label:
     name: str
 
 
+Direction = Literal["forward", "backward"]
+
+
 @dataclass(frozen=True)
 class JumpIfZero:
-    jump_by: int
+    label: Label
+    direction: Direction
+
+
 
 
 @dataclass(frozen=True)
 class Jump:
-    jump_by: int
+    label: Label
+    direction: Direction
 
 
 @dataclass(frozen=True)
