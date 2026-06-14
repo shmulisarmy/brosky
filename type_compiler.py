@@ -6,14 +6,12 @@ from colors import yellow
 from dataclasses import dataclass
 from ast_nodes import *
 from colors import blue
-from generic_instantiations import collect_generic_instantiations
+from generic_instantiations import FrozenType, collect_generic_instantiations
 from utils.decorators import log_with_out_first_arg
 
-try:
-    from typeguard import typechecked
-except ModuleNotFoundError:
-    def typechecked(function):
-        return function
+
+from typeguard import typechecked
+
 
 
 def look_up_function_var_type(function: FunctionDecl, name: str) -> Type:
@@ -62,7 +60,7 @@ def get_expression_type(program, scope: FunctionDecl, expr: Expression) -> Type:
             return recursively_mapped_type(func.return_type, type_map)
         case FieldAccess():
             type_ = get_expression_type(program, scope, expr.target)
-            cls = program[type_.name]
+            cls = get_or_make_generic_expanded_struct(program, type_)
             for field in cls.fields:
                 if field.name == expr.field:
                     return field.type
@@ -82,12 +80,32 @@ def recursively_mapped_type(type_: Type, type_map: dict[str, Type]) -> Type:
         new_type.subtypes = [recursively_mapped_type(arg, type_map) for arg in new_type.subtypes]
     return new_type
 
+generic_expanded_structs: dict[str, Type] = {}
+
+
+def get_or_make_generic_expanded_struct(program, type_: Type|FrozenType) -> StructDecl:
+    if type_.subtypes is None:
+        return program[type_.name]
+    if f"{type_.name}<{type_.subtypes}>" in generic_expanded_structs:
+        return generic_expanded_structs[f"{type_.name}<{type_.subtypes}>"]
+    og_struct: StructDecl = program[type_.name]
+    assert isinstance(og_struct, StructDecl), f"Type {type_.name} is not a struct"
+    type_map = {}
+    for i, subtype in enumerate(type_.subtypes):
+        type_map[og_struct.type_parameters[i]] = recursively_mapped_type(subtype, type_map)
+    expanded_struct: StructDecl = deepcopy(og_struct)
+    for field in expanded_struct.fields:
+        field.type = recursively_mapped_type(field.type, type_map)
+    generic_expanded_structs[f"{type_.name}<{type_.subtypes}>"] = expanded_struct
+    return expanded_struct
+
 
 def type_check_function(program, function: FunctionDecl) -> None:
     print(f"Type checking function {function.name}")
     for stmt in function.body.statements:
         match stmt:
             case Assignment(target=Identifier(name=name), value=value):
+
                 var_type = look_up_function_var_type(function, name)
                 value_type = get_expression_type(program, function, value)
                 assert var_type == value_type, f"Assignment type mismatch in function '{function.name}': variable '{name}' has type {var_type} but assigned value has type {value_type}"
@@ -156,10 +174,16 @@ def type_check_expression(program, scope: FunctionDecl, expr: Expression) -> Non
                 assert arg_type == param_type, f"Function {expr.name} argument {yellow(param.name)} called with wrong argument type: expected {param_type} but got {arg_type} in function {yellow(scope.name)}"
         case StructLiteral():
             structDecl = program[expr.type.name]
+            seen_fields = set()
             for fieldAssignment in expr.fields:
                 field = structDecl.get_field(fieldAssignment.name)
                 fieldAssignmentType = get_expression_type(program, scope, fieldAssignment.value)
                 assert fieldAssignmentType == field.type, f"Field {structDecl.name}.{blue(fieldAssignment.name)} type mismatch: expected {field.type} but got {fieldAssignmentType}"
+                seen_fields.add(field.name)
+                type_check_expression(program, scope, fieldAssignment.value)
+            for field in structDecl.fields:
+                if field.name not in seen_fields:
+                    raise Exception(f"Field {structDecl.name}.{blue(field.name)} not found in struct literal")
                 
         case StructDecl():
             for field in expr.fields:

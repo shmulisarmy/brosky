@@ -44,6 +44,7 @@ class StructDecl:
     name: str
     fields: List[VarDecl]
     methods: List[FunctionDecl]
+    type_parameters: List[str]
 
 
     def get_field(self, name: str) -> VarDecl:
@@ -77,7 +78,21 @@ class Type:
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Type):
             raise TypeError(f"Cannot compare Type with {type(other)}")
-        return self.name == other.name
+        if self.name != other.name:
+            return False
+
+        this_subtypes_count = len(self.subtypes) if self.subtypes else 0
+        other_subtypes_count = len(other.subtypes) if other.subtypes else 0
+
+
+        if this_subtypes_count != other_subtypes_count:
+            return False
+        if this_subtypes_count == 0:
+            return True
+        for subtype, other_subtype in zip(self.subtypes, other.subtypes):
+            if subtype != other_subtype:
+                return False
+        return True
 
 @dataclass
 class StructLiteral:

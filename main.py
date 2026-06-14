@@ -1,4 +1,4 @@
-from type_compiler import type_check_program
+from type_compiler import get_or_make_generic_expanded_struct, type_check_program
 from size import field_offset
 from ir_nodes import CallGenericFunction
 from ir_nodes import ReturnValue1
@@ -52,7 +52,9 @@ def ir_1_to_ir_2(program: dict[str, FunctionDecl | StructDecl]) -> dict[str, lis
             instruction_set = list(deepcopy(function.instructions))
 
             for param in function.parameters:
-                var_offsets[param.name] = (offset_upto, size_of(program, recursively_mapped_type(param.type, type_map)))
+                type_= recursively_mapped_type(param.type, type_map)
+                print(f"{type_=}")
+                var_offsets[param.name] = (offset_upto, size_of(program, type_))
                 offset_upto += var_offsets[param.name][1]
             for i, instruction in enumerate(instruction_set):
                 instruction: IRInstruction1
@@ -72,9 +74,10 @@ def ir_1_to_ir_2(program: dict[str, FunctionDecl | StructDecl]) -> dict[str, lis
                         offset, size = var_offsets[name]
                         instruction_set[i] = LoadLocalAddress2(offset)
                     case LoadFieldAddress1(struct_type, field_name):
-                        cls = program[recursively_mapped_type(struct_type, type_map).name]
-                        field_type = cls.get_field(field_name).type
-                        field_size = size_of(program, recursively_mapped_type(field_type, type_map))
+                        cls = get_or_make_generic_expanded_struct(program, recursively_mapped_type(struct_type, type_map))
+                        print(f"{cls=}")
+                        # field_type = cls.get_field(field_name).type
+                        # field_size = size_of(program, recursively_mapped_type(field_type, type_map))
                         instruction_set[i] = LoadFieldAddress2(field_offset=field_offset(program, cls, field_name))
                     case StoreLocal(name):
                         offset, size = var_offsets[name]

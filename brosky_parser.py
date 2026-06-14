@@ -204,6 +204,13 @@ class Parser:
     def _parse_struct_decl(self) -> StructDecl:
         self._expect_keyword("struct")
         name = self._expect_identifier()
+        type_parameters = []
+        if self._match("<"):
+            while not self._match(">"):
+                type_parameters.append(self._expect_identifier())
+                if not self._match(","):
+                    break
+            self._expect(">")
         self._expect("{")
         fields: list[VarDecl] = []
         self._skip_newlines()
@@ -225,7 +232,7 @@ class Parser:
             self._skip_newlines()
 
         self._expect("}")
-        return StructDecl(name=name, fields=fields, methods=methods)
+        return StructDecl(name=name, fields=fields, methods=methods, type_parameters=type_parameters)
 
     def _parse_function_decl(self) -> FunctionDecl:
         self._expect_keyword("function")

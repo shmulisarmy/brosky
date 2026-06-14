@@ -2,9 +2,31 @@
 struct Person {
     age int = 42
     name string
+    car  Car
     eat() {
         generic_print<Person>(this)
     }
+}
+
+
+
+
+struct Container<T> {
+    item T
+    item2 T
+}
+
+struct Truck<T> {
+    item T
+    item2 T
+}
+
+struct Engine{
+    miles int
+}
+
+struct Car{
+    miles int
 }
 
 
@@ -20,8 +42,8 @@ function add(a int, b int) int {
 
 function generic_add<T>(a T, b T) T {
     generic_add<Person>(
-        Person{name: "John", age: 30}, 
-        Person{name: "Jane", age: 25}
+        Person{name: "John", age: 30, car: Car{miles: 20}}, 
+        Person{name: "Jane", age: 25, car: Car{miles: 20}}
     )
     double_generic<Person, T>()
     var x int = 0
@@ -52,7 +74,7 @@ function bro() Person {
         b = b + 1
         i = i + 1
     }
-    return Person{name: "John", age: b}
+    return Person{name: "John", age: b, car: Car{miles: 20}}
 }
 
 
@@ -60,9 +82,9 @@ function loop(){
     var a int = 0
     var i int = 0
     var p Person = if (i < 5) {
-        Person{name: "John", age: 30}
+        Person{name: "John", age: 30, car: Car{miles: 20}}
     } else {
-        Person{name: "Jane", age: 25}
+        Person{name: "Jane", age: 25, car: Car{miles: 20}}
     }
 }
 
@@ -77,14 +99,22 @@ function fib(n int) int {
 }
 
 function main() { 
-    var person Person = Person{age: 30, name: "John"}
+    var person Person = Person{age: 30, name: "John", car: Car{miles: 20}}
     var a int = 5
     var b int = 10
     var c int = 15
     var d int = 20
 
 
+    var c1 Container<Person>
+    var p1 Person = c1.item2
+
+
     var name string = person.name
+
+
+    var t Truck<Container<Person>>
+    var c2 Container<Person> = t.item
 
     while (a < b) {
         a = a + 1
