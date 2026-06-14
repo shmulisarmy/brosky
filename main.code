@@ -67,7 +67,7 @@ function generic_multiply<T>(a T, b T) T {
 }
 
 
-function bro() Person {
+function returns_person() Person {
     var b int = 0
     var i int = 0
     while (i < 5) {
@@ -75,6 +75,15 @@ function bro() Person {
         i = i + 1
     }
     return Person{name: "John", age: b, car: Car{miles: 20}}
+}
+
+function fib(n int) int {
+    var a int = if (n <= 1) {
+        n
+    } else {
+        fib(n - 1) + fib(n - 2)
+    }
+    return a
 }
 
 
@@ -89,14 +98,7 @@ function loop(){
 }
 
 
-function fib(n int) int {
-    var a int = if (n <= 1) {
-        n
-    } else {
-        fib(n - 1) + fib(n - 2)
-    }
-    return a
-}
+
 
 struct Array<ItemType> {
     item1 ItemType
