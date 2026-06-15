@@ -1,8 +1,8 @@
 
 struct Person {
-    age int = 42
     name string
     car  Car
+    age int = 42000
     eat() {
         print<Person>(this)
     }
@@ -124,7 +124,9 @@ function main() {
         n = n + 1
     }
     var person Person 
-    person = Person{name: "John", age: 30, car: Car{engine: Engine{miles2: 20, miles: 100}}}
+    person = Person{
+        name: "John", car: Car{
+            engine: Engine{miles2: 20, miles: 100}}}
     print<int>(person.age)
     print<string>(person.name)
     var s string 

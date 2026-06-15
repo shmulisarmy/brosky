@@ -187,7 +187,7 @@ def type_check_expression(program, scope: FunctionDecl, expr: Expression) -> Non
                 seen_fields.add(field.name)
                 type_check_expression(program, scope, fieldAssignment.value)
             for field in structDecl.fields:
-                if field.name not in seen_fields:
+                if field.name not in seen_fields and field.value is None:
                     raise Exception(f"Field {structDecl.name}.{blue(field.name)} not found in struct literal")
                 
         case StructDecl():

@@ -49,7 +49,7 @@ from ir_nodes import (
     StoreAddressedValue,
     StoreLocal,
 )
-from type_compiler import get_expression_type
+from type_compiler import get_expression_type, get_or_make_generic_expanded_struct, recursively_mapped_type
 
 BUILTIN_FUNCTIONS = ["print"]
 _SUPPORTED_BINARY_OPERATORS = {"+", "-", "*", "/", "<", ">", "<=", ">=", "==", "!="}
@@ -227,10 +227,15 @@ def create_expression_ir(
             return instructions
 
         case StructLiteral():
-            fields = tuple(sorted(expression.fields, key=lambda field: field.name))
+            fields = {field.name: field.value for field in expression.fields}
             instructions: list[IRInstruction1] = []
-            for field in fields:
-                instructions.extend(create_expression_ir(program, function, field.value, labels))
+            cls = get_or_make_generic_expanded_struct(program, expression.type)
+            for field in sorted(cls.fields, key=lambda field: field.name):
+                if field.name not in fields:
+                    assert field.value is not None
+                    instructions.extend(create_expression_ir(program, function, field.value, labels))
+                else:
+                    instructions.extend(create_expression_ir(program, function, fields[field.name], labels))
             return instructions
 
         case FieldAccess():
