@@ -40,7 +40,7 @@ class VirtualMachineTest(unittest.TestCase):
             {0: "add<>", 6: "main<>"},
         )
 
-        self.assertEqual(vm.run_function("main<>"), 5)
+        self.assertEqual(vm.run("main<>"), 5)
 
     def test_runs_jumps_and_addressed_stores(self):
         instructions = [
@@ -67,7 +67,7 @@ class VirtualMachineTest(unittest.TestCase):
 
         vm = VirtualMachine(instructions, {"main<>": 0}, {0: "main<>"})
 
-        self.assertEqual(vm.run_function("main<>"), 3)
+        self.assertEqual(vm.run("main<>"), 3)
 
 
 if __name__ == "__main__":

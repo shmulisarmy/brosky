@@ -1,7 +1,8 @@
-from ast_nodes import Type
+from ast_nodes import StructDecl, Type
 from generic_instantiations import FrozenType
 from type_compiler import get_or_make_generic_expanded_struct
 from typeguard import typechecked
+from utils.decorators import log, log_with_out_first_arg
 def size_of(program, type: Type|FrozenType)-> int:
     match type.name:
         case "int":
@@ -13,11 +14,11 @@ def size_of(program, type: Type|FrozenType)-> int:
             return sum(size_of(program, field.type) for field in cls.fields)
 
 
-
-def field_offset(program, cls, field_name: str) -> int:
+@log_with_out_first_arg
+def field_offset(program, cls: StructDecl, field_name: str) -> int:
     # cls = get_or_make_generic_expanded_struct(program, type)
     offset = 0
-    for field in cls.fields:
+    for field in sorted(cls.fields, key=lambda field: field.name):
         if field.name == field_name:
             return offset
         offset += size_of(program, field.type)

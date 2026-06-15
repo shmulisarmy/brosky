@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from math import exp
+from turtle import st
 
 from ast_nodes import (
     Assignment,
@@ -22,9 +24,11 @@ from ast_nodes import (
     VarDecl,
     WhileStmt,
 )
+
 from ir_nodes import (
     AddOffset,
     BinaryOperation,
+    CallBuiltinFunction,
     CallFunction,
     CallGenericFunction,
     DeclareLocalNamed,
@@ -47,7 +51,7 @@ from ir_nodes import (
 )
 from type_compiler import get_expression_type
 
-
+BUILTIN_FUNCTIONS = ["print"]
 _SUPPORTED_BINARY_OPERATORS = {"+", "-", "*", "/", "<", ">", "<=", ">=", "==", "!="}
 
 
@@ -114,7 +118,7 @@ def create_stmt_ir(
         case Assignment():
             instructions = create_expression_ir(program, function, statement.value, labels)
             instructions.extend(load_offset_ir(program, function, statement.target))
-            instructions.append(StoreAddressedValue())
+            instructions.append(StoreAddressedValue(type=get_expression_type(program, function, statement.value)))
             return instructions
 
         case WhileStmt():
@@ -192,12 +196,17 @@ def create_expression_ir(
             return instructions
 
         case FunctionCall():
+
             instructions: list[IRInstruction1] = [SaveStackLocation()]
             for arg in expression.arguments:
                 instructions.extend(
                     create_expression_ir(program, function, arg, labels)
                 )
-            instructions.append(CallFunction(name=expression.name))
+            print(f"{expression.name=}")
+            if expression.name in BUILTIN_FUNCTIONS:
+                instructions.append(CallBuiltinFunction(name=expression.name, type_arguments=tuple(expression.type_arguments)))
+            else:
+                instructions.append(CallFunction(name=expression.name))
             return instructions
 
         case GenericFunctionCall():
@@ -206,12 +215,15 @@ def create_expression_ir(
                 instructions.extend(
                     create_expression_ir(program, function, arg, labels)
                 )
-            instructions.append(
-                CallGenericFunction(
-                    name=expression.name,
-                    type_arguments=tuple(expression.type_arguments),
+            if expression.name in BUILTIN_FUNCTIONS:
+                instructions.append(CallBuiltinFunction(name=expression.name, type_arguments=tuple(expression.type_arguments)))
+            else:
+                instructions.append(
+                    CallGenericFunction(
+                        name=expression.name,
+                        type_arguments=tuple(expression.type_arguments),
+                    )
                 )
-            )
             return instructions
 
         case StructLiteral():

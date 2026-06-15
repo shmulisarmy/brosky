@@ -1,3 +1,4 @@
+import dis
 from type_compiler import get_or_make_generic_expanded_struct, type_check_program
 from size import field_offset
 from ir_nodes import CallGenericFunction
@@ -13,6 +14,7 @@ from generic_instantiations import collect_generic_instantiations
 from ast_nodes import FunctionDecl, StructDecl
 from ir_nodes import *
 from generic_instantiations import GenericInstantiationReport
+from vm import StackFrame, VirtualMachine
 
 program = parse_file("main.code")
 
@@ -92,17 +94,20 @@ def ir_1_to_ir_2(program: dict[str, FunctionDecl | StructDecl]) -> dict[str, lis
                     case CallGenericFunction(name, type_arguments):
                         mapped_type_arguments = tuple(map(lambda t: recursively_mapped_type(t, type_map), type_arguments))
                         instruction_set[i] = CallGenericFunction(name, mapped_type_arguments)
+                    case StoreAddressedValue(type=type_):
+                        mapped_type = recursively_mapped_type(type_, type_map)
+                        instruction_set[i] = StoreAddressedValue2(size_of(program, mapped_type))
                     case _:
                         assert isinstance(instruction, (
                             ReturnValue1,
                             LoadAddressedValue,
                             AddOffset,
                             SaveStackLocation,
-                            StoreAddressedValue,
                             JumpIfZero,
                             Jump,
                             CallFunction,
                             Label,
+                            CallBuiltinFunction
                             
                         )), f"Unexpected instruction type: {type(instruction)}"
                         print(f'{instruction}')
@@ -138,18 +143,32 @@ for key in function_start_instruction_addresses.keys():
 
 
 # ir stage 2 to stage 3
-for i, instruction in enumerate(global_instruction_set):
-    match instruction:
-        case CallFunction(name):
-            global_instruction_set[i] = CallFunction3(function_start_instruction_addresses[f"{name}<>"])
-        case CallGenericFunction(name, type_arguments):
-            print(f'{i = }')
-            global_instruction_set[i] = CallFunction3(function_start_instruction_addresses[format_generic_function_name(name, type_arguments)])
+def ir_2_to_ir_3(instructions: list[IRInstruction2]) -> list[IRInstruction3]:
+    """now that the instruction set has been flattened, we now know the function start addresses of a given function that we are trying to call"""
+    instructions = deepcopy(instructions)
+    for i, instruction in enumerate(instructions):
+        match instruction:
+            case CallFunction(name):
+                instructions[i] = CallFunction3(function_start_instruction_addresses[f"{name}<>"])
+            case CallGenericFunction(name, type_arguments):
+                print(f'{i = }')
+                instructions[i] = CallFunction3(function_start_instruction_addresses[format_generic_function_name(name, type_arguments)])
+    return instructions
+
+global_instruction_set = ir_2_to_ir_3(global_instruction_set)
+
+def display_instructions(instructions: list[IRInstruction3]):
+    for i, instruction in enumerate(instructions):
+        if i in function_start_instruction_addresses_reverse_map:
+            print(f"\n{function_start_instruction_addresses_reverse_map[i]} ({i})")
+        print(f"\t{instruction}")
 
 
 
 
-for i, instruction in enumerate(global_instruction_set):
-    if i in function_start_instruction_addresses_reverse_map:
-        print(f"\n{function_start_instruction_addresses_reverse_map[i]} ({i})")
-    print(f"\t{instruction}")
+display_instructions(global_instruction_set)
+vm = VirtualMachine(global_instruction_set, function_start_instruction_addresses["main<>"])
+vm.frames.append(StackFrame(base=0, return_address=None))
+vm.run(program)
+
+display_instructions(global_instruction_set)

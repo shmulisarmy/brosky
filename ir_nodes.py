@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Literal, TypeAlias
 
 from ast_nodes import Type
+import size
 
 
 @dataclass(frozen=True)
@@ -70,8 +71,13 @@ class StoreLocal:
 
 @dataclass(frozen=True)
 class StoreAddressedValue:
-    pass
+    type: Type
 
+
+@dataclass(frozen=True, order=True)
+class CallBuiltinFunction:
+    name: str
+    type_arguments: tuple[Type, ...]
 
 @dataclass(frozen=True)
 class BinaryOperation:
@@ -236,6 +242,11 @@ class LoadAddressedValue2:
 @dataclass(frozen=True)
 class ReturnValue2:
     size: int
+
+
+@dataclass(frozen=True)
+class StoreAddressedValue2:
+    size: int
 IRInstruction2: TypeAlias = (
     LoadIntLiteral
     | LoadStringLiteral
@@ -253,6 +264,7 @@ IRInstruction2: TypeAlias = (
     | CallFunction
     | CallGenericFunction
     | ReturnValue2
+    | StoreAddressedValue2
 )
 
 

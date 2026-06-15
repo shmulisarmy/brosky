@@ -22,3 +22,18 @@ def white(text):
 
 def grey(text):
     return f"\033[90m{text}\033[0m"
+
+
+
+
+
+all_colors = [
+    cyan,
+    green,
+    red,
+    yellow,
+    blue,
+    purple,
+    white,
+    grey    
+]
