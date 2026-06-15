@@ -2,7 +2,7 @@ from ast_nodes import Type
 from generic_instantiations import FrozenType
 from type_compiler import get_or_make_generic_expanded_struct
 from typeguard import typechecked
-def size_of(program, type: Type|FrozenType):
+def size_of(program, type: Type|FrozenType)-> int:
     match type.name:
         case "int":
             return 1
@@ -14,7 +14,7 @@ def size_of(program, type: Type|FrozenType):
 
 
 
-def field_offset(program, cls, field_name: str):
+def field_offset(program, cls, field_name: str) -> int:
     # cls = get_or_make_generic_expanded_struct(program, type)
     offset = 0
     for field in cls.fields:

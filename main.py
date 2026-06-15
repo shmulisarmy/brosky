@@ -108,8 +108,6 @@ def ir_1_to_ir_2(program: dict[str, FunctionDecl | StructDecl]) -> dict[str, lis
                         print(f'{instruction}')
             if format_generic_function_name(function.name, instantiation) in instructions_by_function:
                 print("\nduplicate function found!")
-                for key, value in instructions_by_function.items():
-                    print(f"{key}: {value}")
                 raise Exception(f"Function {function.name} with instantiation {instantiation} already exists")
             instructions_by_function[format_generic_function_name(function.name, instantiation)] = instruction_set
     return instructions_by_function

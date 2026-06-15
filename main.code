@@ -4,7 +4,7 @@ struct Person {
     name string
     car  Car
     eat() {
-        generic_print<Person>(this)
+        print<Person>(this)
     }
 }
 
@@ -32,7 +32,7 @@ struct Car{
 
 
 function Person.print() {
-    generic_print<Person>(this)
+    print<Person>(this)
 }
 
 
@@ -55,13 +55,13 @@ function double_generic<T1, T2>() {
     double_generic<T2, T1>()
 
 }
-function generic_print<T>(a T) {
+function print<T>(a T) {
     var b T = a
 }
 
 
 function generic_multiply<T>(a T, b T) T {
-    generic_print<int>(2)
+    print<int>(2)
     var a1 T = a
     return a1
 }
@@ -111,44 +111,11 @@ struct Array<ItemType> {
 function array_add<T>(array Array<T>, item T)  {
 }
 
-function main() { 
-    var person Person = Person{age: 30, name: "John", car: Car{miles: 20}}
-    var a int = 5
-    var b int = 10
-    var c int = 15
-    var d int = 20
-
-
-
-    var arr Array<string>
-    array_add<string>(arr, "1")
-
-
-    var c1 Container<Person>
-    var p1 Person = c1.item2
-
-
-    var name string = person.name
-
-
-    var t Truck<Container<Person>>
-    var c2 Container<Person> = t.item
-
-    while (a < b) {
-        a = a + 1
-    }
-
-    a = c + d
-    a = if a > b {
-        c 
-    } else {
-        d
-    }
-    
-    var e int = add(a, d)
-    var f int = generic_add<int>(c, d)
-    var g string = generic_add<string>("hello", "world")
-    var h int = generic_multiply<int>(c, d)
+function main() {
+    var n int = 5
+    print(n)
+    var person Person = Person{name: "John", age: 30, car: Car{miles: 20}}
+    print<int>(person.age)
 }
 
 
