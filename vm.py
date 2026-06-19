@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, fields
+from operator import index
 from typing import Iterable
 
 from ast_nodes import FunctionDecl, StringLiteral, StructDecl, Type
@@ -42,6 +43,9 @@ class StackFrame:
 
 
 
+
+heap = list[object | None]()
+
 @dataclass
 class Address:
     i : int
@@ -58,6 +62,7 @@ class VirtualMachine:
 
     def run(self, patch_program: dict[str, FunctionDecl | StructDecl] | None = None) -> object | None:
         while self.frames:
+            # print(f"{self.frames=}")
             assert self.pc < len(self.instructions)
             instruction = self.instructions[self.pc]
             should_log = False
@@ -108,9 +113,56 @@ class VirtualMachine:
                 case CallBuiltinFunction(name=name, type_arguments=type_arguments):
                     # print(f"calling builtin function {name} with {type_arguments}")
                     match name:
+                        # case "array_get":
+                        #     size = size_of(patch_program, type_arguments[0])
+                        #     index = self.stack.pop()
+                        #     array_ptr = self.stack.pop()
+                        #     assert isinstance(array_ptr, Address)
+                        #     cap = self.stack_read(Address(array_ptr.i), 1)[0]
+                        #     assert index < cap, f"Index {index} is out of bounds for array of capacity {cap}"
+                        #     self.stack.extend(self.stack_read(Address((array_ptr.i+1) + size * index), size))
+                        #     continue
+                        case "array_print":
+                            size = size_of(patch_program, type_arguments[0])
+                            array_ptr = self.stack.pop()
+                            assert isinstance(array_ptr, Address)
+                            cap, heap_ptr, length = self.stack_read(Address(array_ptr.i), 3)
+                            print("printing array items:")
+                            for i in range(length):
+                                mem = heap[heap_ptr.i + size * i: heap_ptr.i + size * (i + 1)]
+                                print(f"\t{self.to_str(patch_program, type_arguments[0], mem, 0)}") 
+                            continue
+                        case "array_add":
+                            size = size_of(patch_program, type_arguments[0])
+                            item = self.stack_read(Address(len(self.stack) - size), size)
+                            print(f"{item=}")
+                            for _ in range(size):
+                                self.stack.pop()
+                            array_ptr = self.stack.pop()
+                            assert isinstance(array_ptr, Address)
+                            cap, heap_ptr, length = self.stack_read(Address(array_ptr.i), 3)
+                            assert cap > length, f"Array capacity {cap} is less than length {length}"
+                            self.stack_read(Address(array_ptr.i + 2), 1)[0] += 1
+                            at = heap_ptr.i+(size*length)
+                            heap[at : at + size] = item
+                            self.stack[ array_ptr.i + 2] = length+1
+                            continue
+                            
+                        case "new_array":
+                            print(f"{self.stack=}")
+                            assert len(type_arguments) == 1
+                            assert isinstance(type_arguments[0], Type)
+                            cap = self.stack[-1]
+                            self.stack.append(Address(len(heap)))
+                            heap.extend([None] * (size_of(patch_program, type_arguments[0]) * cap))
+                            self.stack.append(0)
+                            continue
                         case "print":
                                 match type_arguments:
                                     case [Type(name="int")]:
+                                        print(self.pop_off_the_stack(1)[0])
+                                        continue
+                                    case [Type(name="Pointer")]:
                                         print(self.pop_off_the_stack(1)[0])
                                         continue
                                     case [Type(name="string")]:
@@ -120,13 +172,13 @@ class VirtualMachine:
                                         print(self.to_str(patch_program, type_arguments[0], self.pop_off_the_stack(size_of(patch_program, type_arguments[0]))))
                                         continue
                         case _:
-                            raise NotImplementedError()
+                            raise NotImplementedError(f"Unknown instruction: {instruction}")
                     raise NotImplementedError()
                 case ReturnValue2(size=size):
                     old_frame = self.frames.pop()
                     return_value = self.pop_off_the_stack(size)
-                    if old_frame.return_address is None:
-                        raise RuntimeError("ReturnValue2 executed without CallFunction3")
+                    # if old_frame.return_address is None:
+                    #     raise RuntimeError("ReturnValue2 executed without CallFunction3")
                     self.pc = old_frame.return_address
                     self.stack[old_frame.base : old_frame.base + size] = return_value
                     while old_frame.base + size < len(self.stack):

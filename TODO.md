@@ -6,12 +6,13 @@ Project Description
 
 ### Todo
 
+- [ ] reverse type arg inference for generics  
 - [ ] break and continue  
 - [ ] type inference for vars, fields and params  
-- [ ] union type  
 - [ ] formated strings  
-- [ ] pointers, so we can have arrays  
+- [ ] union type  
 - [ ] param default values  
+- [ ] proper scoping  
 
 ### In Progress
 

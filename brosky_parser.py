@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from ast import expr
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -323,12 +324,18 @@ class Parser:
             return self._parse_while_stmt()
         if self._at_keyword("return"):
             self._advance()
+            if self._current().value == ";":
+                self._advance()
+                return ReturnStmt(value=None)
             return ReturnStmt(value=self._parse_expression())
-        if self._at("IDENT") and self._peek().kind == "=":
-            target = Identifier(name=self._expect_identifier())
+        expr = self._parse_expression()
+        if self._at("="):
+            target = expr
             self._expect("=")
             return Assignment(target=target, value=self._parse_expression())
-        return self._parse_expression()
+        else :
+            assert isinstance(expr, (FunctionCall, GenericFunctionCall))
+            return expr
 
     def _parse_var_decl(self) -> VarDecl:
         self._expect_keyword("var")

@@ -35,7 +35,7 @@ class FieldAccess:
 
 @dataclass
 class Assignment:
-    target: Identifier
+    target: Expression
     value: 'Expression'
 
 

@@ -103,18 +103,26 @@ function loop(){
 
 
 struct Array<ItemType> {
-    item1 ItemType
-    item2 ItemType
-    item3 ItemType
-    item4 ItemType
-    item5 ItemType
+    capacity int
+    data int
+    len int
 }
 
-function array_add<T>(array Array<T>, item T)  {
+
+function new_array<T>(capacity int) Array<T> {}
+function array_add<T>(array Pointer<Array<T>>, item T) {} 
+function pointer_of<T>(item T)Pointer<T>{}
+function deref<T>(pointer Pointer<T>)T{}
+
+function do_array_stuff() {
+    var a Array<int>
+    print<int>(a.len)
+    return;
 }
 
 function main() {
-    var n int 
+    do_array_stuff()
+    var n int
     n = 1
     while (n < 10) {
         print<string>("fib of ")
@@ -126,7 +134,9 @@ function main() {
     var person Person 
     person = Person{
         name: "John", car: Car{
-            engine: Engine{miles2: 20, miles: 100}}}
+            engine: Engine{miles2: 20, miles: 100}
+            }
+        }
     print<int>(person.age)
     print<string>(person.name)
     var s string 
@@ -135,9 +145,34 @@ function main() {
     print<int>(add(5, 10))
     print<Person>(person)
     print<Car>(person.car)
+    var pp Pointer<Person> 
+    var person2 Person
+    pp = pointer_of<Person>(person2)
+    print<Pointer<Person>>(pp)
+    var d Person 
+    person2 = Person{name: "John", car: Car{engine: Engine{miles2: 20, miles: 100}}}
+    d = deref<Person>(pp)
+    d.age = 30000
+    print<int>(d.age)
+    var a Array<int> 
+    a = new_array<int>(10)
+    print<Array<int>>(a)
+    var i int
+    i = 0
+    while (i < 10) {
+        array_add<int>(pointer_of<Array<int>>(a), i)
+        i = i + 1
+    }
+    print<Array<int>>(a)
+    array_print<int>(pointer_of<Array<int>>(a))
+    print<string>("")
 }
 
 
 
 
 
+
+
+function array_print<T>(array Pointer<Array<T>>) {
+}

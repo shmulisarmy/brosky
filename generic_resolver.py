@@ -23,6 +23,7 @@ from ast_nodes import (
     VarDecl,
     WhileStmt,
 )
+
 class _GenericResolver:
     def __init__(self, program: dict[str, StructDecl | FunctionDecl]):
         self.program = program
@@ -41,13 +42,23 @@ class _GenericResolver:
         ]
 
     def _resolve_statement(self, stmt, function: FunctionDecl, var_types: dict[str, Type]):
+        def get_expression_type(expr: FieldAccess|Identifier) -> Type:
+            from type_compiler import get_or_make_generic_expanded_struct
+            if isinstance(expr, Identifier):
+                return var_types.get(expr.name)
+            if isinstance(expr, FieldAccess):
+                target_type = get_expression_type(expr.target)
+                cls = get_or_make_generic_expanded_struct(self.program, target_type)
+                for field in cls.fields:
+                    if field.name == expr.field:
+                        return field.type
         if isinstance(stmt, VarDecl):
             stmt.value = self._resolve_expression(stmt.value, function, var_types, stmt.type)
             var_types[stmt.name] = stmt.type
             return stmt
 
         if isinstance(stmt, Assignment):
-            expected_type = var_types.get(stmt.target.name)
+            expected_type = get_expression_type(stmt.target)
             stmt.value = self._resolve_expression(stmt.value, function, var_types, expected_type)
             return stmt
 

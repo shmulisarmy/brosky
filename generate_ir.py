@@ -51,7 +51,7 @@ from ir_nodes import (
 )
 from type_compiler import get_expression_type, get_or_make_generic_expanded_struct, recursively_mapped_type
 
-BUILTIN_FUNCTIONS = ["print"]
+BUILTIN_FUNCTIONS = ["print", "array_add", "new_array", "array_print"]
 _SUPPORTED_BINARY_OPERATORS = {"+", "-", "*", "/", "<", ">", "<=", ">=", "==", "!="}
 
 
@@ -100,7 +100,11 @@ def create_stmt_ir(
 
     match statement:
         case ReturnStmt():
-            instructions = create_expression_ir(program, function, statement.value, labels)
+            instructions = []
+            if statement.value is not None:
+                instructions.extend(
+                create_expression_ir(program, function, statement.value, labels)
+                )
             instructions.append(ReturnValue1(get_expression_type(program, function, statement.value)))
             return instructions
 
@@ -217,6 +221,11 @@ def create_expression_ir(
                 )
             if expression.name in BUILTIN_FUNCTIONS:
                 instructions.append(CallBuiltinFunction(name=expression.name, type_arguments=tuple(expression.type_arguments)))
+            elif expression.name == "pointer_of":
+                assert isinstance(instructions[-1], LoadAddressedValue)
+                instructions.pop()
+            elif expression.name == "deref":
+                instructions.append(LoadAddressedValue(type=expression.type_arguments[0]))
             else:
                 instructions.append(
                     CallGenericFunction(

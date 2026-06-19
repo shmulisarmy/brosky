@@ -1,1 +1,1 @@
-BUILTIN_FUNCTIONS = ["print"]
+BUILTIN_FUNCTIONS = ["print", "pointer_of"]

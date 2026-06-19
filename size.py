@@ -7,6 +7,10 @@ def size_of(program, type: Type|FrozenType)-> int:
     match type.name:
         case "int":
             return 1
+        case "Pointer":
+            return 1
+        case "void":
+            return 0
         case "string":
             return 3
         case _:

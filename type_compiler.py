@@ -64,6 +64,8 @@ def get_expression_type(program, scope: FunctionDecl, expr: Expression) -> Type:
                 if field.name == expr.field:
                     return field.type
             raise Exception(f"Field {expr.field} not found in struct {type_.name}")
+        case None:
+            return Type(name="void")
 
 
 
@@ -109,15 +111,15 @@ def type_check_function(program, function: FunctionDecl) -> None:
     print(f"Type checking function {function.name}")
     for stmt in function.body.statements:
         match stmt:
-            case Assignment(target=Identifier(name=name), value=value):
-
-                var_type = look_up_function_var_type(function, name)
+            case Assignment(target=target, value=value):
+                var_type = get_expression_type(program, function, target)
                 value_type = get_expression_type(program, function, value)
                 assert var_type == value_type, f"Assignment type mismatch in function '{function.name}': variable '{name}' has type {var_type} but assigned value has type {value_type}"
                 type_check_expression(program, function, value)
             case ReturnStmt(value):
                 value_type = get_expression_type(program, function, value)
-                assert function.return_type == value_type, f"Return type mismatch in function '{function.name}': expected {function.return_type} but got {value_type}"
+                if value is not None:
+                    assert function.return_type == value_type, f"Return type mismatch in function '{function.name}': expected {function.return_type} but got {value_type}"
                 type_check_expression(program, function, value)
             case VarDecl(type=type_, value=value):
                 if value is not None:
