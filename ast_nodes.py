@@ -28,6 +28,10 @@ class IfExpr:
     then_branch: 'Expression'
     else_branch: 'Expression'
 
+
+@dataclass
+class PassValueFromBlock:
+    value: 'Expression'
 @dataclass
 class FieldAccess:
     target: 'Expression'

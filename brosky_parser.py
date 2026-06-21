@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ast import expr
+from ast import Pass, expr
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,6 +16,7 @@ from ast_nodes import (
     Identifier,
     IfExpr,
     IntLiteral,
+    PassValueFromBlock,
     ReturnStmt,
     StringLiteral,
     StructDecl,
@@ -41,7 +42,7 @@ class ParseError(SyntaxError):
     pass
 
 
-_TWO_CHAR_TOKENS = {"<=", ">=", "==", "!="}
+_TWO_CHAR_TOKENS = {"<=", ">=", "==", "!=", "<<"}
 _SINGLE_CHAR_TOKENS = set("{}(),.:=+-*/<>")
 _PRECEDENCE = {
     "==": 1,
@@ -318,6 +319,9 @@ class Parser:
         return statements
 
     def _parse_statement(self):
+        if self._current().value == "<<":
+            self._advance()
+            return PassValueFromBlock(value=self._parse_expression())
         if self._at_keyword("var"):
             return self._parse_var_decl()
         if self._at_keyword("while"):
@@ -333,8 +337,8 @@ class Parser:
             target = expr
             self._expect("=")
             return Assignment(target=target, value=self._parse_expression())
-        else :
-            assert isinstance(expr, (FunctionCall, GenericFunctionCall))
+        else:
+            assert isinstance(expr, (FunctionCall, GenericFunctionCall, IfExpr)), f"Unknown expression type: {expr} at {self._current().line}:{self._current().column}"
             return expr
 
     def _parse_var_decl(self) -> VarDecl:
@@ -415,14 +419,17 @@ class Parser:
 
             return Identifier(name=name)
 
-        self._error("Expected expression")
+        self._error(f"Expected expression instead of {self._current().value}")
 
     def _parse_if_expr(self) -> IfExpr:
         self._expect_keyword("if")
         condition = self._parse_expression()
-        then_branch = self._parse_expression_block()
-        self._expect_keyword("else")
-        else_branch = self._parse_expression_block()
+        then_branch = self._parse_block()
+        if self._current().value == "else":
+            self._advance()
+            else_branch = self._parse_block()
+        else:
+            else_branch = None
         return IfExpr(condition=condition, then_branch=then_branch, else_branch=else_branch)
 
     def _parse_expression_block(self):

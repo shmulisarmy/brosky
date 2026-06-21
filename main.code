@@ -79,13 +79,10 @@ function returns_person() Person {
 }
 
 function fib(n int) int {
-    var a int
-    a = if (n <= 1) {
-        n
-    } else {
-        fib(n - 1) + fib(n - 2)
+    if (n <= 1) {
+        return n
     }
-    return a
+    return fib(n - 1) + fib(n - 2)
 }
 
 
@@ -93,9 +90,9 @@ function loop(){
     var a int = 0
     var i int = 0
     var p Person = if (i < 5) {
-        Person{name: "John", age: 30, car: Car{engine: Engine{miles2: 20, miles: 100}}}
+        << Person{name: "John", age: 30, car: Car{engine: Engine{miles2: 20, miles: 100}}}
     } else {
-        Person{name: "Jane", age: 25, car: Car{engine: Engine{miles2: 20, miles: 100}}}
+        << Person{name: "Jane", age: 25, car: Car{engine: Engine{miles2: 20, miles: 100}}}
     }
 }
 
@@ -116,11 +113,22 @@ function deref<T>(pointer Pointer<T>)T{}
 
 function do_array_stuff() {
     var a Array<int>
-    print<int>(a.len)
+    a = new_array<int>(10)
+    print<int>(a.capacity)
     return;
 }
 
 function main() {
+    var a int
+    a = 0
+    a = if (a < 5) {
+        << 1000 
+    } else {
+        << 900
+    }
+    print<int>(a)
+    
+
     do_array_stuff()
     var n int
     n = 1

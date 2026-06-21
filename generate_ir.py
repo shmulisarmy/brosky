@@ -16,6 +16,7 @@ from ast_nodes import (
     Identifier,
     IfExpr,
     IntLiteral,
+    PassValueFromBlock,
     ReturnStmt,
     Statement,
     StringLiteral,
@@ -140,7 +141,8 @@ def create_stmt_ir(
 
         case IfExpr() | FunctionCall() | GenericFunctionCall():
             return create_expression_ir(program, function, statement, labels)
-
+        case PassValueFromBlock():
+            return create_expression_ir(program, function, statement.value, labels)
         case _:
             raise Exception(f"Unknown statement type: {statement}")
 
@@ -260,13 +262,13 @@ def create_expression_ir(
             )
             instructions.append(JumpIfZero(label=else_label, direction="forward"))
             instructions.extend(
-                create_expression_ir(program, function, expression.then_branch, labels)
+                create_block_ir(program, function, expression.then_branch, labels)
             )
             instructions.append(Jump(label=end_label, direction="forward"))
             instructions.append(Label(else_label))
             if expression.else_branch is not None:
                 instructions.extend(
-                    create_expression_ir(
+                    create_block_ir(
                         program, function, expression.else_branch, labels
                     )
                 )

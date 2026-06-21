@@ -1,3 +1,4 @@
+from math import exp
 from typing import Type
 from ast_nodes import Expression
 from brosky_parser import parse_file
@@ -68,6 +69,11 @@ def get_expression_type(program, scope: FunctionDecl, expr: Expression) -> Type:
             raise Exception(f"Field {expr.field} not found in struct {type_.name}")
         case None:
             return Type(name="void")
+        case Block():
+            assert isinstance(expr.statements[-1], PassValueFromBlock)
+            return get_expression_type(program, scope, expr.statements[-1].value)
+        case _:
+            raise Exception(f"Unknown expression type: {expr}")
 
 
 
@@ -144,6 +150,11 @@ def type_check_function(program, function: FunctionDecl) -> None:
                             pass  # Handle other statement types as needed
             case GenericFunctionCall():
                 type_check_expression(program, function, stmt)
+            case IfExpr():
+                type_check_expression(program, function, stmt.condition)
+                type_check_expression(program, function, stmt.then_branch)
+                if stmt.else_branch is not None:
+                    type_check_expression(program, function, stmt.else_branch)
             case FunctionCall():
                 type_check_expression(program, function, stmt)
 
