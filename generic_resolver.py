@@ -48,6 +48,8 @@ class _GenericResolver:
                 return var_types.get(expr.name)
             if isinstance(expr, FieldAccess):
                 target_type = get_expression_type(expr.target)
+                if target_type.name == "Pointer":
+                    target_type = target_type.subtypes[0]
                 cls = get_or_make_generic_expanded_struct(self.program, target_type)
                 for field in cls.fields:
                     if field.name == expr.field:

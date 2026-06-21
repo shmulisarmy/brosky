@@ -59,6 +59,8 @@ def get_expression_type(program, scope: FunctionDecl, expr: Expression) -> Type:
             return recursively_mapped_type(func.return_type, type_map)
         case FieldAccess():
             type_ = get_expression_type(program, scope, expr.target)
+            if type_.name == "Pointer":
+                type_ = type_.subtypes[0]
             cls = get_or_make_generic_expanded_struct(program, type_)
             for field in cls.fields:
                 if field.name == expr.field:

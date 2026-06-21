@@ -121,7 +121,7 @@ def create_stmt_ir(
 
         case Assignment():
             instructions = create_expression_ir(program, function, statement.value, labels)
-            instructions.extend(load_offset_ir(program, function, statement.target))
+            instructions.extend(load_expr_stack_ptr_ir(program, function, statement.target))
             instructions.append(StoreAddressedValue(type=get_expression_type(program, function, statement.value)))
             return instructions
 
@@ -174,7 +174,7 @@ def create_expression_ir(
             return [LoadStringLiteral(value=expression.value)]
 
         case Identifier():
-            instructions = load_offset_ir(program, function, expression)
+            instructions = load_expr_stack_ptr_ir(program, function, expression)
             instructions.append(LoadAddressedValue(type=get_expression_type(program, function, expression)))
             return instructions
 
@@ -248,7 +248,7 @@ def create_expression_ir(
             return instructions
 
         case FieldAccess():
-            instructions = load_offset_ir(program, function, expression)
+            instructions = load_expr_stack_ptr_ir(program, function, expression)
             instructions.append(LoadAddressedValue(type=get_expression_type(program, function, expression)))
             return instructions
 
@@ -277,7 +277,7 @@ def create_expression_ir(
             raise Exception(f"Unknown expression type: {expression}")
 
 
-def load_offset_ir(
+def load_expr_stack_ptr_ir(
     program: dict[str, StructDecl | FunctionDecl],
     function: FunctionDecl,
     expression: Expression,
@@ -288,14 +288,26 @@ def load_offset_ir(
 
         case FieldAccess():
             target_type = get_expression_type(program, function, expression.target)
-            instructions = load_offset_ir(program, function, expression.target)
-            instructions.append(
-                LoadFieldAddress1(
-                    struct_type=target_type,
-                    field_name=expression.field,
+            if target_type.name == "Pointer":
+                instructions = load_expr_stack_ptr_ir(program, function, expression.target)
+                instructions.append(LoadAddressedValue(type=target_type))
+                internal_type = target_type.subtypes[0]
+                print(f"{internal_type=}")
+                instructions.append(
+                    LoadFieldAddress1(
+                        struct_type=internal_type,
+                        field_name=expression.field,
+                    ))
+                instructions.append(AddOffset())
+            else:
+                instructions = load_expr_stack_ptr_ir(program, function, expression.target)
+                instructions.append(
+                    LoadFieldAddress1(
+                        struct_type=target_type,
+                        field_name=expression.field,
+                    )
                 )
-            )
-            instructions.append(AddOffset())
+                instructions.append(AddOffset())
             return instructions
 
         case _:

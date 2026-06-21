@@ -2,7 +2,7 @@
 struct Person {
     name string
     car  Car
-    age int = 42000
+    age int = 420001
     eat() {
         print<Person>(this)
     }
@@ -145,9 +145,18 @@ function main() {
     print<int>(add(5, 10))
     print<Person>(person)
     print<Car>(person.car)
+    more_pointer_stuff()
+    
+}
+
+
+
+function more_pointer_stuff() {
+
     var pp Pointer<Person> 
     var person2 Person
     pp = pointer_of<Person>(person2)
+    
     print<Pointer<Person>>(pp)
     var d Person 
     person2 = Person{name: "John", car: Car{engine: Engine{miles2: 20, miles: 100}}}
@@ -166,6 +175,13 @@ function main() {
     print<Array<int>>(a)
     array_print<int>(pointer_of<Array<int>>(a))
     print<string>("")
+    print<int>(pp.age)
+    var yo Pointer<Person>
+    yo = pointer_of<Person>(person2)
+    yo.age = yo.age + 1
+    print<int>(yo.age)
+    print<int>(yo.age)
+    return;
 }
 
 
@@ -173,6 +189,4 @@ function main() {
 
 
 
-
-function array_print<T>(array Pointer<Array<T>>) {
-}
+function array_print<T>(array Pointer<Array<T>>) {}
