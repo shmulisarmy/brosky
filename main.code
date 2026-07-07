@@ -56,9 +56,8 @@ function double_generic<T1, T2>() {
     double_generic<T2, T1>()
 
 }
-function print<T>(a T) {
-    var b T = a
-}
+function print<T>(a $T) {}
+function Array_display<T>(a Array<$T>, b $T) {}
 
 
 function generic_multiply<T>(a T, b T) T {
@@ -107,9 +106,9 @@ struct Array<ItemType> {
 
 
 function new_array<T>(capacity int) Array<T> {}
-function array_add<T>(array Pointer<Array<T>>, item T) {} 
-function pointer_of<T>(item T)Pointer<T>{}
-function deref<T>(pointer Pointer<T>)T{}
+function array_add<T>(array Pointer<Array<$T>>, item T) {} 
+function pointer_of<T>(item $T)Pointer<T>{}
+function deref<T>(pointer Pointer<$T>)T{}
 
 function do_array_stuff() {
     var a Array<int>
@@ -118,9 +117,45 @@ function do_array_stuff() {
     return;
 }
 
+
+function returns_t<T>(a T) T {
+    return a
+}
+
+
+function does_nothing<Container>(a $Container<int>) {return;}
+
+
+
+
+function array_of<T>(a $T) Array<T> {
+    var b Array<T>
+    return b
+}
+
+
+
+function should_catch() {
+    var a int = 8080
+    if (a < 5) {
+        << 1000 
+    } else {
+        << 900
+    }
+    print<int>(a)
+}
+
 function main() {
-    var a int
-    a = 0
+    should_catch()
+    var a Array<int> = new_array<int>(100)
+    print(a.capacity)
+    print(a)
+
+
+    array_add(pointer_of(a), 10)
+
+    does_nothing(new_array<int>(10))
+    var a int= 0
     a = if (a < 5) {
         << 1000 
     } else {
@@ -147,7 +182,7 @@ function main() {
         }
     print<int>(person.age)
     print<string>(person.name)
-    var s string 
+    var s string
     s = "hello"
     print<string>(s)
     print<int>(add(5, 10))
@@ -159,21 +194,23 @@ function main() {
 
 
 
+
+
 function more_pointer_stuff() {
 
     var pp Pointer<Person> 
     var person2 Person
-    pp = pointer_of<Person>(person2)
+    pp = pointer_of(person2)
     
-    print<Pointer<Person>>(pp)
+    print(pp)
     var d Person 
     person2 = Person{name: "John", car: Car{engine: Engine{miles2: 20, miles: 100}}}
-    d = deref<Person>(pp)
+    d = deref(pp)
     d.age = 30000
     print<int>(d.age)
     var a Array<int> 
     a = new_array<int>(10)
-    print<Array<int>>(a)
+    print(a)
     var i int
     i = 0
     while (i < 10) {

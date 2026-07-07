@@ -22,6 +22,7 @@ from ast_nodes import (
     StringLiteral,
     StructDecl,
     StructLiteral,
+    Type,
     VarDecl,
     WhileStmt,
 )
@@ -53,6 +54,7 @@ from ir_nodes import (
 from type_compiler import get_expression_type, get_or_make_generic_expanded_struct, recursively_mapped_type
 
 BUILTIN_FUNCTIONS = ["print", "array_add", "new_array", "array_print"]
+INTRINSIC_FUNCTIONS = set(BUILTIN_FUNCTIONS) | {"pointer_of", "deref"}
 _SUPPORTED_BINARY_OPERATORS = {"+", "-", "*", "/", "<", ">", "<=", ">=", "==", "!="}
 
 
@@ -70,7 +72,10 @@ def generate_program_ir(program: dict[str, StructDecl | FunctionDecl]) -> IRProg
     functions = [
         generate_function_ir(program, decl)
         for decl in program.values()
-        if isinstance(decl, FunctionDecl)
+        if (
+            isinstance(decl, FunctionDecl)
+            and decl.name not in INTRINSIC_FUNCTIONS
+        )
     ]
     return IRProgram(functions=tuple(functions))
 
@@ -80,6 +85,17 @@ def generate_function_ir(
     function: FunctionDecl,
 ) -> FunctionIR:
     instructions = create_block_ir(program, function, function.body)
+    can_fall_through = (
+        not instructions
+        or not isinstance(instructions[-1], ReturnValue1)
+    )
+    if can_fall_through:
+        if function.return_type != Type(name="void"):
+            raise ValueError(
+                f"Non-void function {function.name} can fall through without "
+                f"returning a value"
+            )
+        instructions.append(ReturnValue1(type=Type(name="void")))
     return FunctionIR(
         name=function.name,
         return_type=function.return_type,
@@ -208,7 +224,6 @@ def create_expression_ir(
                 instructions.extend(
                     create_expression_ir(program, function, arg, labels)
                 )
-            print(f"{expression.name=}")
             if expression.name in BUILTIN_FUNCTIONS:
                 instructions.append(CallBuiltinFunction(name=expression.name, type_arguments=tuple(expression.type_arguments)))
             else:

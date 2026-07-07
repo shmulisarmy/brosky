@@ -3,6 +3,7 @@ import unittest
 from ast_nodes import (
     Assignment,
     BinaryExpr,
+    Block,
     FieldAccess,
     FieldAssignment,
     FunctionCall,
@@ -11,6 +12,7 @@ from ast_nodes import (
     Identifier,
     IfExpr,
     IntLiteral,
+    PassValueFromBlock,
     ReturnStmt,
     StringLiteral,
     StructDecl,
@@ -201,8 +203,16 @@ class ParserTest(unittest.TestCase):
                         op=">",
                         right=Identifier(name="b"),
                     ),
-                    then_branch=Identifier(name="c"),
-                    else_branch=Identifier(name="d"),
+                    then_branch=Block(
+                        statements=[
+                            PassValueFromBlock(value=Identifier(name="c")),
+                        ]
+                    ),
+                    else_branch=Block(
+                        statements=[
+                            PassValueFromBlock(value=Identifier(name="d")),
+                        ]
+                    ),
                 ),
             ),
         )

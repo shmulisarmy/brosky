@@ -11,11 +11,12 @@ from ir_nodes import (
     LoadLocalAddress2,
     ReturnValue2,
     SaveStackLocation,
-    StoreAddressedValue,
+    StoreAddressedValue2,
     StoreLocal2,
     ExtendStackBy,
 )
-from vm import VirtualMachine
+from ast_nodes import Type
+from vm import StackFrame, VirtualMachine
 
 
 class VirtualMachineTest(unittest.TestCase):
@@ -25,7 +26,7 @@ class VirtualMachineTest(unittest.TestCase):
             LoadAddressedValue2(1),
             LoadLocalAddress2(1),
             LoadAddressedValue2(1),
-            BinaryOperation("+", None, None, None),
+            BinaryOperation("+", Type("int"), Type("int"), Type("int")),
             ReturnValue2(1),
             SaveStackLocation(),
             LoadIntLiteral(2),
@@ -34,13 +35,10 @@ class VirtualMachineTest(unittest.TestCase):
             ReturnValue2(1),
         ]
 
-        vm = VirtualMachine(
-            instructions,
-            {"add<>": 0, "main<>": 6},
-            {0: "add<>", 6: "main<>"},
-        )
+        vm = VirtualMachine(instructions=instructions, pc=6)
+        vm.frames.append(StackFrame(base=0, return_address=None))
 
-        self.assertEqual(vm.run("main<>"), 5)
+        self.assertEqual(vm.run(), 5)
 
     def test_runs_jumps_and_addressed_stores(self):
         instructions = [
@@ -51,23 +49,25 @@ class VirtualMachineTest(unittest.TestCase):
             LoadLocalAddress2(0),
             LoadAddressedValue2(1),
             LoadIntLiteral(3),
-            BinaryOperation("<", None, None, None),
-            JumpIfZero(8),
+            BinaryOperation("<", Type("int"), Type("int"), Type("bool")),
+            JumpIfZero(label="loop_end", direction="forward"),
             LoadLocalAddress2(0),
             LoadAddressedValue2(1),
             LoadIntLiteral(1),
-            BinaryOperation("+", None, None, None),
+            BinaryOperation("+", Type("int"), Type("int"), Type("int")),
             LoadLocalAddress2(0),
-            StoreAddressedValue(),
-            Jump(-11),
+            StoreAddressedValue2(1),
+            Jump(label="loop_start", direction="backward"),
+            Label("loop_end"),
             LoadLocalAddress2(0),
             LoadAddressedValue2(1),
             ReturnValue2(1),
         ]
 
-        vm = VirtualMachine(instructions, {"main<>": 0}, {0: "main<>"})
+        vm = VirtualMachine(instructions=instructions, pc=0)
+        vm.frames.append(StackFrame(base=0, return_address=None))
 
-        self.assertEqual(vm.run("main<>"), 3)
+        self.assertEqual(vm.run(), 3)
 
 
 if __name__ == "__main__":

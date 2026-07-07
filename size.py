@@ -3,6 +3,8 @@ from generic_instantiations import FrozenType
 from type_compiler import get_or_make_generic_expanded_struct
 from typeguard import typechecked
 from utils.decorators import log, log_with_out_first_arg
+
+# @log_with_out_first_arg
 def size_of(program, type: Type|FrozenType)-> int:
     match type.name:
         case "int":

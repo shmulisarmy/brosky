@@ -1,4 +1,3 @@
-import dis
 from type_compiler import get_or_make_generic_expanded_struct, type_check_program
 from size import field_offset
 from ir_nodes import CallGenericFunction
@@ -15,32 +14,30 @@ from ast_nodes import FunctionDecl, StructDecl
 from ir_nodes import *
 from generic_instantiations import GenericInstantiationReport
 from vm import StackFrame, VirtualMachine
+from generic_resolver import _GenericResolver
 
 program = parse_file("main.code")
-
-
-
-
-
-
-
-
+_GenericResolver(program).resolve()
 type_check_program(program)
 
-print("Generic function instantiations:")
-instantiations = collect_generic_instantiations(program)
 
+
+print("Generic function instantiations:")
+program_copy = deepcopy(program)
+instantiations = collect_generic_instantiations(program)
+program_was_not_changed = program == program_copy
+assert program_was_not_changed, "Program changed during generic instantiation"
 
 
 def format_generic_function_name(name: str, type_arguments: tuple[Type, ...]) -> str:
     return f"{name}<{','.join(str(t) for t in type_arguments)}>"
 
 
-
+ir1 = generate_program_ir(program).functions
 
 def ir_1_to_ir_2(program: dict[str, FunctionDecl | StructDecl]) -> dict[str, list[IRInstruction2]]:
     instructions_by_function: dict[str, list[IRInstruction2]] = {}
-    for function in generate_program_ir(program).functions:
+    for function in ir1:
         for instantiation in instantiations.instantiations.get(function.name, [()]):
             instructions = []
             instantiation: set[tuple[FrozenType]]
@@ -114,8 +111,6 @@ def ir_1_to_ir_2(program: dict[str, FunctionDecl | StructDecl]) -> dict[str, lis
             if format_generic_function_name(function.name, instantiation) in instructions_by_function:
                 print("\nduplicate function found!")
                 raise Exception(f"Function {function.name} with instantiation {instantiation} already exists")
-            if function.name == "main": 
-                instruction_set.append(ReturnValue2(size=0))
             instructions_by_function[format_generic_function_name(function.name, instantiation)] = instruction_set
     return instructions_by_function
 

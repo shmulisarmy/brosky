@@ -7,6 +7,11 @@ from utils.colors import green
 @dataclass
 class Identifier:
     name: str
+    resolved_type: 'Type | None' = field(
+        default=None,
+        compare=False,
+        repr=False,
+    )
     
 @dataclass
 class StringLiteral:
@@ -71,6 +76,7 @@ class FieldAssignment:
 class Type:
     name: str
     subtypes: List['Type'] = field(default_factory=list)
+    dollarSign: bool = False
 
 
     def __str__(self):
@@ -141,7 +147,7 @@ class FunctionDecl:
     return_type: Type
     parameters: List[VarDecl] = field(default_factory=list)
     type_parameters: List[TypeParam] = field(default_factory=list)
-
+    dollar_sign_paths: list[list[int]] | None = None
 Expression = Identifier | IntLiteral | StringLiteral | BinaryExpr | IfExpr | FieldAccess | StructLiteral | Assignment | FunctionCall | GenericFunctionCall
 Statement = VarDecl | WhileStmt | Assignment | Expression | ReturnStmt
 TopLevelDecl = StructDecl | FunctionDecl

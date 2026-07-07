@@ -209,12 +209,12 @@ def format_instruction(instruction: IRInstruction1) -> str:
         
         case Label(name=name):
             return f"{name}:"
-        case JumpIfZero(target=target):
-            return f"\tjmp if zero to {target}"
-        case Jump(target=target):
-            return f"\tjmp to {target}"
-        case ReturnValue2(size=size):
-            return f"\treturn value of size {size}"
+        case JumpIfZero(label=label, direction=direction):
+            return f"\tjmp {direction} to {label} if zero"
+        case Jump(label=label, direction=direction):
+            return f"\tjmp {direction} to {label}"
+        case ReturnValue1(type=type_):
+            return f"\treturn value of type {type_}"
         case _:
             raise Exception(f"Unknown IR instruction: {instruction}")
 
@@ -255,7 +255,6 @@ IRInstruction2: TypeAlias = (
     | LoadAddressedValue2
     | AddOffset
     | StoreLocal2
-    | StoreAddressedValue
     | BinaryOperation
     | SaveStackLocation
     | Label
@@ -282,11 +281,11 @@ IRInstruction3: TypeAlias = (
     LoadIntLiteral
     | LoadStringLiteral
     | LoadLocalAddress2
-    | LoadFieldAddress1
+    | LoadFieldAddress2
     | LoadAddressedValue2
     | AddOffset
     | StoreLocal2
-    | StoreAddressedValue
+    | StoreAddressedValue2
     | BinaryOperation
     | SaveStackLocation
     | Label

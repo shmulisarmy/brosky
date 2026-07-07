@@ -1,16 +1,7 @@
-from math import exp
-from typing import Type
-from ast_nodes import Expression
-from brosky_parser import parse_file
 from copy import deepcopy
-from utils.colors import blue, yellow
-from dataclasses import dataclass
 from ast_nodes import *
-from generic_instantiations import FrozenType, collect_generic_instantiations
-from utils.decorators import log_with_out_first_arg
-
-
-from typeguard import typechecked
+from generic_instantiations import FrozenType
+from utils.colors import blue, yellow
 
 
 
@@ -27,6 +18,8 @@ def look_up_function_var_type(function: FunctionDecl, name: str) -> Type:
 def get_expression_type(program, scope: FunctionDecl, expr: Expression) -> Type:
     match expr:
         case Identifier():
+            if expr.resolved_type is not None:
+                return expr.resolved_type
             return look_up_function_var_type(scope, expr.name)
         case IntLiteral():
             return Type(name="int")
@@ -55,6 +48,7 @@ def get_expression_type(program, scope: FunctionDecl, expr: Expression) -> Type:
         case GenericFunctionCall():
             func = program[expr.name]
             type_map = {}
+            assert len(func.type_parameters) == len(expr.type_arguments), f"Generic function {expr.name} expects {len(func.type_parameters)} type arguments but got {len(expr.type_arguments)}"
             for i, type_arg in enumerate(expr.type_arguments):
                 type_map[func.type_parameters[i]] = type_arg
             return recursively_mapped_type(func.return_type, type_map)
@@ -80,20 +74,24 @@ def get_expression_type(program, scope: FunctionDecl, expr: Expression) -> Type:
 def turn_frozen_type_into_type(frozen_type: FrozenType) -> Type:
     return Type(name=frozen_type.name, subtypes=[turn_frozen_type_into_type(arg) for arg in frozen_type.subtypes])
 
-def recursively_mapped_type(type_: Type, type_map: dict[str, Type]) -> Type:
-    #todo: make properly
+def recursively_mapped_type(type_: Type | FrozenType, type_map: dict[str, Type]) -> Type:
     if isinstance(type_, Type):
         new_type = deepcopy(type_)
     else:
         new_type = turn_frozen_type_into_type(type_)
-        
-    if not isinstance(new_type, Type):
-        print(f"Type is string: {type_}")
-    if new_type.name in type_map:
-        return type_map[new_type.name]
-    if new_type.subtypes is not None:
-        new_type.subtypes = [recursively_mapped_type(arg, type_map) for arg in new_type.subtypes]
-    return new_type
+
+    mapped_type = type_map.get(new_type.name)
+    mapped_subtypes = [
+        recursively_mapped_type(subtype, type_map)
+        for subtype in (new_type.subtypes or [])
+    ]
+
+    if mapped_type is None:
+        return Type(name=new_type.name, subtypes=mapped_subtypes)
+    if mapped_subtypes:
+        return Type(name=mapped_type.name, subtypes=mapped_subtypes)
+    # raise NotImplementedError(f"Type {new_type} not mapped")
+    return recursively_mapped_type(mapped_type, {})
 
 generic_expanded_structs: dict[str, Type] = {}
 
@@ -116,13 +114,12 @@ def get_or_make_generic_expanded_struct(program, type_: Type|FrozenType) -> Stru
 
 
 def type_check_function(program, function: FunctionDecl) -> None:
-    print(f"Type checking function {function.name}")
     for stmt in function.body.statements:
         match stmt:
             case Assignment(target=target, value=value):
                 var_type = get_expression_type(program, function, target)
                 value_type = get_expression_type(program, function, value)
-                assert var_type == value_type, f"Assignment type mismatch in function '{function.name}': variable '{name}' has type {var_type} but assigned value has type {value_type}"
+                assert var_type == value_type, f"Assignment type mismatch in function '{function.name}': variable '{target.name}' has type {var_type} but assigned value has type {value_type}"
                 type_check_expression(program, function, value)
             case ReturnStmt(value):
                 value_type = get_expression_type(program, function, value)
@@ -140,10 +137,14 @@ def type_check_function(program, function: FunctionDecl) -> None:
                 # Recursively type check the while loop body
                 for inner_stmt in body.statements:
                     match inner_stmt:
-                        case Assignment(target=Identifier(name=name), value=value):
-                            var_type = look_up_function_var_type(function, name)
+                        case Assignment(target=Identifier() as target, value=value):
+                            var_type = get_expression_type(
+                                program,
+                                function,
+                                target,
+                            )
                             value_type = get_expression_type(program, function, value)
-                            assert var_type == value_type, f"Assignment type mismatch in function '{function.name}' (while loop body): variable '{name}' has type {var_type} but assigned value has type {value_type}"
+                            assert var_type == value_type, f"Assignment type mismatch in function '{function.name}' (while loop body): variable '{target.name}' has type {var_type} but assigned value has type {value_type}"
                             type_check_expression(program, function, value)
                         case _:
                     
@@ -176,6 +177,9 @@ def type_check_expression(program, scope: FunctionDecl, expr: Expression) -> Non
     Recursively type check an expression.
     """
     match expr:
+        case Block():
+            for statement in expr.statements:
+                type_check_expression(program, scope, statement)
         case BinaryExpr():
             type_check_expression(program, scope, expr.left)
             type_check_expression(program, scope, expr.right)
@@ -183,7 +187,7 @@ def type_check_expression(program, scope: FunctionDecl, expr: Expression) -> Non
             right_type = get_expression_type(program, scope, expr.right)
             assert left_type == right_type, f"Binary expression type mismatch: left is {left_type}, right is {right_type}"
         case FunctionCall():
-            func = program[expr.name]
+            func: FunctionDecl = program[expr.name]
             assert len(func.type_parameters) == 0, f"Function {expr.name} is a generic function and must be called with type arguments"
             assert len(expr.arguments) == len(func.parameters), f"Function {expr.name} called with wrong number of arguments"
             for arg in expr.arguments:

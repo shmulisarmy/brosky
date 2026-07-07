@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from ast import Pass, expr
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -43,7 +42,7 @@ class ParseError(SyntaxError):
 
 
 _TWO_CHAR_TOKENS = {"<=", ">=", "==", "!=", "<<"}
-_SINGLE_CHAR_TOKENS = set("{}(),.:=+-*/<>")
+_SINGLE_CHAR_TOKENS = set("{}(),.:=+-*/<>$")
 _PRECEDENCE = {
     "==": 1,
     "!=": 1,
@@ -197,7 +196,7 @@ class Parser:
             program[decl.name] = decl
             self._skip_newlines()
 
-        return _GenericResolver(program).resolve()
+        return program
 
     def _parse_top_level_decl(self) -> StructDecl | FunctionDecl:
         if self._at_keyword("struct"):
@@ -222,8 +221,6 @@ class Parser:
         methods: list[FunctionDecl] = []
 
         while not self._at("}"):
-            print(f'{self._peek(1).value = }')
-            
             if self._peek(1).value == "(":
                 methods.append(self._parse_function_decl_post_keyword())
                 self._skip_newlines()
@@ -291,7 +288,7 @@ class Parser:
 
         while True:
             name = self._expect_identifier()
-            type_ = self._parse_type()
+            type_ = self._parse_type(allow_inference_marker=True)
             parameters.append(VarDecl(name=name, type=type_, value=None))
             self._skip_newlines()
             if not self._match(","):
@@ -479,18 +476,31 @@ class Parser:
         self._expect("}")
         return fields
 
-    def _parse_type(self) -> Type:
+    def _parse_type(self, allow_inference_marker: bool = False) -> Type:
+        dollarSign = False
+        if self._current().value == "$":
+            if not allow_inference_marker:
+                self._error(
+                    "$ inference markers are only allowed in function "
+                    "parameter types"
+                )
+            dollarSign = True
+            self._advance()
         name = self._expect_identifier()
         subtypes = None
         if self._match("<"):
             subtypes = []
             if not self._at(">"):
                 while True:
-                    subtypes.append(self._parse_type())
+                    subtypes.append(
+                        self._parse_type(
+                            allow_inference_marker=allow_inference_marker
+                        )
+                    )
                     if not self._match(","):
                         break
             self._expect(">")
-        return Type(name=name, subtypes=subtypes)
+        return Type(name=name, subtypes=subtypes, dollarSign=dollarSign)
 
     def _parse_type_argument_list(self) -> list[Type]:
         self._expect("<")
@@ -592,8 +602,6 @@ class Parser:
     def _error(self, message: str) -> None:
         token = self._current()
         raise ParseError(f"{message} at line main.code:{token.line}:{token.column}")
-
-
 
 
 
