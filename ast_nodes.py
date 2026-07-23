@@ -148,6 +148,6 @@ class FunctionDecl:
     parameters: List[VarDecl] = field(default_factory=list)
     type_parameters: List[TypeParam] = field(default_factory=list)
     dollar_sign_paths: list[list[int]] | None = None
-Expression = Identifier | IntLiteral | StringLiteral | BinaryExpr | IfExpr | FieldAccess | StructLiteral | Assignment | FunctionCall | GenericFunctionCall
-Statement = VarDecl | WhileStmt | Assignment | Expression | ReturnStmt
+Expression = Identifier | IntLiteral | StringLiteral | BinaryExpr | IfExpr | FieldAccess | StructLiteral | Assignment | FunctionCall | GenericFunctionCall | Block
+Statement = VarDecl | WhileStmt | Assignment | PassValueFromBlock | Expression | ReturnStmt
 TopLevelDecl = StructDecl | FunctionDecl

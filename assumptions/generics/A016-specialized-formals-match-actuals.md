@@ -1,16 +1,16 @@
 # A016 — Specialized formal parameters must match actual types
 
-- **Status:** Violated by current implementation
-- **Confidence:** Medium
+- **Status:** Active design constraint
+- **Confidence:** High
 
 ## Assumption
 
-The intended contract appears to be that, after inference, the complete formal parameter type is substituted and must equal the actual argument type, preserving fixed nested information such as the `int` in `$Container<int>`.
+After inference, the complete formal parameter type is substituted and must equal the actual argument type, preserving fixed nested information such as the `int` in `$Container<int>`.
 
 ## Evidence
 
-- [`../../generic_resolver.py`](../../generic_resolver.py) computes the substituted `expected_type`, but the comparison and error are currently commented out.
-- [`../../tests/test_generic_resolver.py`](../../tests/test_generic_resolver.py) expects `$Container<int>` matched against `Array<string>` to fail, and that test currently fails.
+- [`../../generic_resolver.py`](../../generic_resolver.py) substitutes the inferred type map into each formal parameter and raises `GenericInferenceError` when it differs from the actual argument type.
+- [`../../tests/test_generic_resolver.py`](../../tests/test_generic_resolver.py) verifies that `$Container<int>` matched against `Array<string>` fails while the matching `Array<int>` call resolves.
 
 ## Depends on
 
@@ -24,5 +24,5 @@ The intended contract appears to be that, after inference, the complete formal p
 
 ## Invalidation signals
 
-- The disabled equality check is restored and the focused test passes, raising this assumption back to an active enforced contract.
+- The resolver stops comparing fully substituted formal parameter types with actual argument types.
 - The test is intentionally changed because the language adopts coercion, subtyping, or variance that permits non-equal argument types.

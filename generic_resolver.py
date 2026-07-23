@@ -192,7 +192,7 @@ class _GenericResolver:
             return self._resolve_block(expression, function, dict(var_types))
 
         if isinstance(expression, Identifier):
-            # expression.resolved_type = var_types.get(expression.name)
+            expression.resolved_type = var_types.get(expression.name)
             return expression
 
         if isinstance(expression, BinaryExpr):
@@ -403,13 +403,13 @@ class _GenericResolver:
             if actual_type is None:
                 continue
             expected_type = self._substitute_type(parameter.type, type_map)
-            # if expected_type != actual_type:
-            #     raise GenericInferenceError(
-            #         f"Generic inference for {callee.name} produced "
-            #         f"{self._format_type(expected_type)} for parameter "
-            #         f"{parameter_index}, but the argument has type "
-            #         f"{self._format_type(actual_type)}"
-            #     )
+            if expected_type != actual_type:
+                raise GenericInferenceError(
+                    f"Generic inference for {callee.name} produced "
+                    f"{self._format_type(expected_type)} for parameter "
+                    f"{parameter_index}, but the argument has type "
+                    f"{self._format_type(actual_type)}"
+                )
 
         return [deepcopy(type_map[name]) for name in callee.type_parameters]
 

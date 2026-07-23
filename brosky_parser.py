@@ -196,7 +196,7 @@ class Parser:
             program[decl.name] = decl
             self._skip_newlines()
 
-        return program
+        return _GenericResolver(program).resolve()
 
     def _parse_top_level_decl(self) -> StructDecl | FunctionDecl:
         if self._at_keyword("struct"):
@@ -602,6 +602,5 @@ class Parser:
     def _error(self, message: str) -> None:
         token = self._current()
         raise ParseError(f"{message} at line main.code:{token.line}:{token.column}")
-
 
 

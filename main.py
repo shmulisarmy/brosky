@@ -14,10 +14,8 @@ from ast_nodes import FunctionDecl, StructDecl
 from ir_nodes import *
 from generic_instantiations import GenericInstantiationReport
 from vm import StackFrame, VirtualMachine
-from generic_resolver import _GenericResolver
 
 program = parse_file("main.code")
-_GenericResolver(program).resolve()
 type_check_program(program)
 
 

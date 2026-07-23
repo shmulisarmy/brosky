@@ -197,7 +197,6 @@ function main() {
 
 
 function more_pointer_stuff() {
-
     var pp Pointer<Person> 
     var person2 Person
     pp = pointer_of(person2)
