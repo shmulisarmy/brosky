@@ -34,9 +34,9 @@ function main() {
 
     a = c + d
     a = if a > b {
-        c
+        << c
     } else {
-        d
+        << d
     }
 
     var e int = add(a, d)

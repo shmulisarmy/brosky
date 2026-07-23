@@ -71,9 +71,9 @@ class IRGenerationTest(unittest.TestCase):
                     a = a + 1
                 }
                 a = if a > b {
-                    a
+                    << a
                 } else {
-                    b
+                    << b
                 }
             }
             """
@@ -99,7 +99,7 @@ class IRGenerationTest(unittest.TestCase):
                     right_type=Type(name="int"),
                     result_type=Type(name="bool"),
                 ),
-                JumpIfZero(jump_by="while_end_0"),
+                JumpIfZero(label="while_end_0", direction="forward"),
                 LoadLocalAddress(name="a"),
                 LoadAddressedValue(type=Type(name="int")),
                 LoadIntLiteral(value=1),
@@ -110,8 +110,8 @@ class IRGenerationTest(unittest.TestCase):
                     result_type=Type(name="int"),
                 ),
                 LoadLocalAddress(name="a"),
-                StoreAddressedValue(),
-                Jump(jump_by="while_start_0"),
+                StoreAddressedValue(type=Type(name="int")),
+                Jump(label="while_start_0", direction="backward"),
                 Label(name="while_end_0"),
                 LoadLocalAddress(name="a"),
                 LoadAddressedValue(type=Type(name="int")),
@@ -123,16 +123,16 @@ class IRGenerationTest(unittest.TestCase):
                     right_type=Type(name="int"),
                     result_type=Type(name="bool"),
                 ),
-                JumpIfZero(jump_by=3),
+                JumpIfZero(label="if_else_0", direction="forward"),
                 LoadLocalAddress(name="a"),
                 LoadAddressedValue(type=Type(name="int")),
-                Jump(jump_by=4),
+                Jump(label="if_end_0", direction="forward"),
                 Label(name="if_else_0"),
                 LoadLocalAddress(name="b"),
                 LoadAddressedValue(type=Type(name="int")),
                 Label(name="if_end_0"),
                 LoadLocalAddress(name="a"),
-                StoreAddressedValue(),
+                StoreAddressedValue(type=Type(name="int")),
             ),
         )
 

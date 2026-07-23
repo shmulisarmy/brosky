@@ -93,6 +93,10 @@ class VirtualMachine:
                     address = self.stack.pop()
                     assert isinstance(address, Address)
                     self.stack.extend(self.stack_read(address, size))
+                case StoreLocal2(local_offset=local_offset, size=size):
+                    value = self.pop_off_the_stack(size)
+                    address = self.frames[-1].base + local_offset
+                    self.stack[address : address + size] = value
                 case StoreAddressedValue2(size=size):
                     address = self.stack.pop()
                     assert isinstance(address, Address)
@@ -177,12 +181,16 @@ class VirtualMachine:
                 case ReturnValue2(size=size):
                     old_frame = self.frames.pop()
                     return_value = self.pop_off_the_stack(size)
-                    # if old_frame.return_address is None:
-                    #     raise RuntimeError("ReturnValue2 executed without CallFunction3")
-                    self.pc = old_frame.return_address
                     self.stack[old_frame.base : old_frame.base + size] = return_value
                     while old_frame.base + size < len(self.stack):
                         self.stack.pop()
+                    if old_frame.return_address is None:
+                        if not return_value:
+                            return None
+                        if len(return_value) == 1:
+                            return return_value[0]
+                        return return_value
+                    self.pc = old_frame.return_address
                 case BinaryOperation(operator=operator, left_type=left_type, right_type=right_type, result_type=result_type):
                     assert left_type == right_type == Type("int"), f"Binary operation types must match: got {left_type} and {right_type}"
                     right = self.pop_off_the_stack(1)[0]
